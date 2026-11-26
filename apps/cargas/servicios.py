@@ -20,6 +20,7 @@ from apps.auditoria.servicios import registrar
 from . import lectura
 from .lectores import bonificaciones as lector_bonif
 from .lectores import movimientos as lector_movimientos
+from .lectores import precios as lector_precios
 from .lectores import stock as lector_stock
 from .lectores import ventas as lector_ventas
 from .models import Carga, EstadoCarga
@@ -34,7 +35,7 @@ class ErrorCarga(Exception):
 
 
 LECTORES = {"stock": lector_stock, "movimientos": lector_movimientos, "bonif_entregadas": lector_bonif,
-            "ventas": lector_ventas}
+            "ventas": lector_ventas, "precios": lector_precios}
 MAX_EJEMPLOS = 300
 
 
@@ -62,6 +63,8 @@ def crear_borrador(archivo, usuario) -> Carga:
         )
     tablas = lectura.leer_tablas(contenido)
     tipo, hoja, tabla, fila, mapa = lectura.detectar_tipo(tablas)
+    if tipo.disponible and hasattr(LECTORES.get(tipo.clave), "elegir_tabla"):
+        hoja, tabla, fila, mapa = LECTORES[tipo.clave].elegir_tabla(tablas)
     if usuario.rol not in tipo.roles:
         raise ErrorCarga(f"Tu rol no permite subir «{tipo.nombre}».")
     if not tipo.disponible:
@@ -92,10 +95,14 @@ def analizar(carga: Carga):
         contenido = f.read()
     tablas = lectura.leer_tablas(contenido)
     tipo, hoja, tabla, fila, mapa = lectura.detectar_tipo(tablas, tipo_forzado=carga.tipo)
+    lector = LECTORES[carga.tipo]
+    if hasattr(lector, "elegir_tabla"):
+        hoja, tabla, fila, mapa = lector.elegir_tabla(tablas)
     errores, desconocidas = lectura.revisar_columnas(tipo, tabla, fila, mapa)
+    if hasattr(lector, "elegir_tabla"):
+        desconocidas = []  # columnas ubicadas por posición: el resto de la hoja no se usa
     if errores:
         raise ErrorCarga("Al archivo le faltan columnas obligatorias.", columnas=errores, tipo=tipo)
-    lector = LECTORES[carga.tipo]
     if hasattr(lector, "preparar_mapa"):
         mapa = lector.preparar_mapa(tabla, fila, mapa)
     analisis = lector.analizar(tabla, fila, mapa, carga.nombre_archivo)

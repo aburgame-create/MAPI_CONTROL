@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Verificar precios{% endblock %}
+{% block encabezado %}Precio vendido contra la lista{% if mes %} · {{ mes|date:"F Y"|capfirst }}{% endif %}{% endblock %}
+{% block acciones %}{% if datos %}<a href="?{{ request.GET.urlencode }}&exportar=1" role="button" class="outline">Exportar a Excel</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% if not meses %}
+  <div class="aviso ambar">Todavía no hay ventas cargadas. Sube el informe de ventas del mes de ICON y las listas de precios de Molitalia.</div>
+{% else %}
+<form method="get" class="filtros">
+  <label>Mes de ventas <select name="mes">{% for m in meses %}<option value="{{ m|date:'Y-n' }}" {% if m == mes %}selected{% endif %}>{{ m|date:"F Y"|capfirst }}</option>{% endfor %}</select></label>
+  <label>Mostrar <select name="estado">
+    <option value="problemas" {% if estado == "problemas" %}selected{% endif %}>Solo los que no cuadran</option>
+    <option value="" {% if not estado %}selected{% endif %}>Todos</option>
+    {% for clave, texto in estados.items %}<option value="{{ clave }}" {% if estado == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+  </select></label>
+  <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
+</form>
+
+{% if not datos.hay_lista %}
+  <div class="aviso ambar">No hay ninguna lista de precios vigente al {{ datos.lista_al|date:"d/m/Y" }}. Sube la lista de Molitalia que regía ese mes para poder comparar.</div>
+{% else %}
+
+<p class="ayuda">El importe de ventas de ICON viene sin {% abbr "IGV" %}: se le suma el {{ datos.igv|floatformat:0 }}% y se compara por unidad con el <strong>precio sugerido</strong> de la lista vigente al {{ datos.lista_al|date:"d/m/Y" }}. Si se vendió por debajo del <strong>precio DIM</strong> (lo que paga el distribuidor), se marca como venta a pérdida. Tolerancia: {{ datos.tolerancia|floatformat:"-2" }}% (se cambia en Configuración).</p>
+
+<div class="tarjetas">
+  {% for clave, texto, cuantos, color in tarjetas %}<article><header><span class="estado {{ color }}">{{ texto }}</span></header><h2><a href="?mes={{ mes|date:'Y-n' }}&estado={{ clave }}">{{ cuantos }}</a></h2></article>{% endfor %}
+</div>
+
+{% if detalle %}
+<article>
+  <header><strong>{{ detalle.producto.codigo }} {{ detalle.producto.nombre }}</strong>: precio por vendedor (con IGV)</header>
+  <table class="striped"><thead><tr><th>Vendedor</th><th class="num">Unidades</th><th class="num">Importe sin IGV</th><th class="num">Precio por unidad con IGV</th></tr></thead>
+  <tbody>{% for f in detalle.filas %}<tr><td>{{ f.vendedor }}</td><td class="num">{{ f.unidades|floatformat:"0g" }}</td><td class="num">{{ f.importe|floatformat:"2g" }}</td><td class="num">{{ f.vendido|floatformat:"4g" }}</td></tr>{% endfor %}</tbody></table>
+</article>
+{% endif %}
+
+<div class="tabla-ancha" data-tabla="verificacion-precios"><table class="striped">
+  <thead><tr><th>Producto</th><th class="num">Unidades vendidas</th><th class="num">Importe sin IGV</th><th class="num">Vendido por unidad con IGV</th>
+    <th class="num">DIM por unidad</th><th class="num">Sugerido por unidad</th><th class="num">Diferencia</th><th>Estado</th><th class="num">Vendedores debajo</th></tr></thead>
+  <tbody>{% for f in filas %}
+    <tr><td><a href="{% url 'productos:detalle' f.producto.pk %}">{{ f.producto.codigo }} {{ f.producto.nombre }}</a></td>
+      <td class="num">{{ f.unidades|floatformat:"0g" }}</td><td class="num">{{ f.importe|floatformat:"2g" }}</td>
+      <td class="num">{{ f.vendido|floatformat:"4g" }}</td><td class="num">{{ f.dim|floatformat:"4g"|default:"—" }}</td>
+      <td class="num">{{ f.sugerido|floatformat:"4g"|default:"—" }}</td>
+      <td class="num">{% if f.diferencia_pct is not None %}{{ f.diferencia_pct|floatformat:1 }}%{% endif %}</td>
+      <td><span class="estado {{ f.color }}">{{ f.estado_texto }}</span></td>
+      <td class="num">{% if f.vendedores_bajo %}<a href="?mes={{ mes|date:'Y-n' }}&estado={{ estado }}&producto={{ f.producto.pk }}">{{ f.vendedores_bajo }}</a>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9">Nada que mostrar con ese filtro.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}

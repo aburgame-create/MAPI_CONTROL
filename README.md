@@ -15,7 +15,7 @@ se abre desde el navegador de las demás PCs de la red.
 | 2. Productos | Subir archivo, stock, catálogo, marcas, pesos, cajas + picos | ✅ Lista para probar |
 | 3. Kardex | Movimientos e informe de bonificaciones | ✅ Lista para probar |
 | 4. Peso vendido | Ventas del mes y Excel para Ana | ✅ Lista para probar |
-| 5. Precios | Listas Molitalia, variación, IGV | Pendiente |
+| 5. Precios | Listas Molitalia, variación, IGV | ✅ Lista para probar |
 | 6. Bonificaciones | Malla y cruce con lo entregado | Pendiente |
 | 7. Inicio | Discrepancias e indicadores | Pendiente |
 | 8. Cierre | Instalador como servicio, manual, capacitación | Pendiente |
@@ -123,6 +123,26 @@ carpeta del código, `instalar.bat` lo mueve solo a la carpeta de datos.
 
 Prueba sugerida: Subir archivo → elegir `01_ENERO.xlsx` → confirmar Enero y el año → Consultas → Peso vendido →
 Descargar Excel con PESO.
+
+## Qué trae la entrega 5
+
+- **Listas de precios de Molitalia**: se suben igual que los demás archivos. Se lee solo la hoja marcada en
+  Configuración como «la que aplica a Mapi» (DIM LIMA), con su precio DIM (crédito 2) y su precio sugerido. La fecha
+  de vigencia («01.08.2026») se toma de la lista. Las listas anteriores se guardan; si llega otro archivo con la misma
+  vigencia, solo se reemplazan los productos que trae. Los productos que aún no están en ICON no se crean: su precio se
+  guarda y se usa cuando aparezcan.
+- **Precio por unidad**: la lista trae el precio por CAJ, DP, BOL o UN; se divide entre las unidades
+  que trae esa presentación usando el factor de empaque de ICON (o el nombre si el producto no está en ICON). Se
+  muestra con y sin IGV.
+- **Precios** (menú Consultas): la lista vigente en una fecha, con la variación de cada producto frente a su precio
+  anterior (en soles y en %), cuántos subieron o bajaron y las 5 mayores variaciones. Filtros y exportación a Excel.
+- **Verificar precios**: para un mes de ventas, el precio vendido por unidad (ICON viene sin IGV, se le suma el 18%)
+  contra el precio sugerido de la lista de ese mes, con la tolerancia de Configuración. Marca las ventas por debajo del
+  precio DIM (a pérdida), los productos vendidos sin precio en la lista y cuántos vendedores vendieron por debajo; al
+  hacer clic se ve el precio de cada vendedor.
+
+Prueba sugerida: Subir archivo → las listas de Confites y de Fanny/avenas/tomates → Consultas → Precios. Para la
+verificación hace falta la lista que regía en el mes de las ventas subidas.
 
 ## Restaurar un respaldo
 

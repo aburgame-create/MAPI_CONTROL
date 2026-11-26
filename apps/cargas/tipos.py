@@ -125,6 +125,21 @@ VENTAS = TipoArchivo(
     ignorar=("presupuesto", "ejecucion", "sku"),
 )
 
+PRECIOS = TipoArchivo(
+    clave="precios",
+    nombre="Lista de precios Molitalia",
+    origen="Molitalia",
+    periodo="dia",
+    entrega=5,
+    roles=(Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS),
+    # La lista no tiene un encabezado normal (3 o 4 filas, columnas sin nombre):
+    # se reconoce por «uni vta» y «cred2»; el resto se ubica junto a «uni vta».
+    columnas=(
+        Columna("unidad_venta", "Unidad de venta", ("uni vta", "unid vta", "unidad venta", "unidad de venta")),
+        Columna("precio", "Precio crédito 2", ("cred2", "cred 2", "credito 2")),
+    ),
+)
+
 MALLA = TipoArchivo(
     clave="malla",
     nombre="Malla de bonificaciones",
@@ -140,7 +155,7 @@ MALLA = TipoArchivo(
     ),
 )
 
-TIPOS = {t.clave: t for t in (STOCK, MOVIMIENTOS, BONIF_ENTREGADAS, VENTAS, MALLA)}
+TIPOS = {t.clave: t for t in (STOCK, MOVIMIENTOS, BONIF_ENTREGADAS, VENTAS, PRECIOS, MALLA)}
 
 
 def opciones_para(usuario):
