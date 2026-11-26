@@ -169,17 +169,6 @@ class LectorStockTests(BaseCarga):
         self.assertEqual(carga.filas_leidas, 1000)
         self.assertTrue(any("exactamente 1,000 filas" in a for a in carga.avisos))
 
-    def test_malla_se_reconoce_pero_llega_en_entrega_6(self):
-        from openpyxl import Workbook
-        import io
-        wb = Workbook()
-        wb.active.append(["Número Mecánica ", "Estado", "Tipo", "Ciudad"])
-        wb.active.append(["DTS00001", "VIGENTE", "SELL OUT", "LIMA"])
-        b = io.BytesIO()
-        wb.save(b)
-        with self.assertRaisesMessage(servicios.ErrorCarga, "entrega 6"):
-            servicios.crear_borrador(archivo(b.getvalue(), "malla.xlsx"), self.admin)
-
     def test_archivo_que_no_es_excel(self):
         with self.assertRaises(Exception):
             servicios.crear_borrador(archivo(b"hola, esto no es un excel", "x.xlsx"), self.admin)

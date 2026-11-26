@@ -16,7 +16,7 @@ se abre desde el navegador de las demás PCs de la red.
 | 3. Kardex | Movimientos e informe de bonificaciones | ✅ Lista para probar |
 | 4. Peso vendido | Ventas del mes y Excel para Ana | ✅ Lista para probar |
 | 5. Precios | Listas Molitalia, variación, IGV | ✅ Lista para probar |
-| 6. Bonificaciones | Malla y cruce con lo entregado | Pendiente |
+| 6. Bonificaciones | Malla y cruce con lo entregado | ✅ Lista para probar |
 | 7. Inicio | Discrepancias e indicadores | Pendiente |
 | 8. Cierre | Instalador como servicio, manual, capacitación | Pendiente |
 
@@ -143,6 +143,25 @@ Descargar Excel con PESO.
 
 Prueba sugerida: Subir archivo → las listas de Confites y de Fanny/avenas/tomates → Consultas → Precios. Para la
 verificación hace falta la lista que regía en el mes de las ventas subidas.
+
+## Qué trae la entrega 6
+
+- **Malla de bonificaciones de Molitalia**: se lee por nombre de columna (junio y octubre tienen columnas distintas y
+  empiezan en otra posición). Guarda cada mecánica: códigos que activan la promoción y códigos de regalo (varios
+  separados por «/»), cantidades y unidades (UN, DP, BOL, CAJ), ciudad e inicio/fin. Volver a subir una mecánica
+  (mismo DTS e inicio) la reemplaza; las de otros meses se conservan. Las que no son para Lima se guardan pero no se
+  usan en el cruce.
+- **Bonificaciones** (menú Consultas), para el periodo que elijas:
+  - **Por mecánica**: con lo vendido de los productos de compra (movimientos de ICON, ventas menos devoluciones) se
+    calcula el **máximo** que se pudo regalar y se compara con lo entregado según el informe de bonificaciones (por
+    código DTS). Es un máximo porque la promoción se cumple factura por factura: regalar menos es normal; regalar
+    más es una alerta. Las cajas y displays se pasan a unidades con el factor de empaque de ICON.
+  - **Bodega 004**: lo que salió de la bodega de bonificaciones según ICON contra lo entregado según el informe.
+  - Avisa si faltan movimientos o informe para ese periodo. Exportación a Excel.
+- **Malla de bonificaciones** (menú Consultas): la malla guardada, con búsqueda por DTS, código o producto.
+
+Prueba sugerida: Subir archivo → la malla del mes, los movimientos y el informe de bonificaciones **del mismo mes** →
+Consultas → Bonificaciones.
 
 ## Restaurar un respaldo
 

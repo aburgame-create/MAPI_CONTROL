@@ -68,3 +68,62 @@ class PrecioLista(models.Model):
 
     def sugerido_unitario(self, igv_pct, con_igv=True):
         return self._por_unidad(self.precio_sugerido, igv_pct, con_igv)
+
+
+class Mecanica(models.Model):
+    """Una fila de la malla de bonificaciones de Molitalia (RF-21): por la compra de
+    `cantidad` `unidad` de alguno de los códigos de compra, se regala `cantidad_regalo`
+    `unidad_regalo` de alguno de los códigos de regalo, entre `inicio` y `fin`.
+    Llave: código DTS + inicio. Volver a subir la misma mecánica la reemplaza."""
+
+    carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, related_name="mecanicas")
+    reemplazada_por = models.ForeignKey("cargas.Carga", null=True, blank=True, on_delete=models.PROTECT,
+                                        related_name="mecanicas_reemplazadas")
+    codigo = models.CharField("mecánica (DTS)", max_length=20, db_index=True)
+    estado = models.CharField(max_length=30)
+    ciudad = models.CharField(max_length=40)
+    division = models.CharField("división", max_length=80, blank=True)
+    categoria = models.CharField("categoría", max_length=80, blank=True)
+    cantidad = models.DecimalField("cantidad a comprar", max_digits=10, decimal_places=2)
+    unidad = models.CharField("unidad de la compra", max_length=10)
+    cantidad_regalo = models.DecimalField(max_digits=10, decimal_places=2)
+    unidad_regalo = models.CharField(max_length=10)
+    descripcion_compra = models.CharField(max_length=500, blank=True)
+    descripcion_regalo = models.CharField(max_length=500, blank=True)
+    inicio = models.DateField()
+    fin = models.DateField()
+    fila_excel = models.PositiveIntegerField()
+
+    objects = PrecioQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "mecánica de bonificación"
+        verbose_name_plural = "malla de bonificaciones"
+        indexes = [models.Index(fields=["inicio", "fin"])]
+
+    def __str__(self):
+        return self.codigo
+
+    @property
+    def aplica_a_lima(self):
+        return "LIMA" in self.ciudad.upper()
+
+    @property
+    def codigos_compra(self):
+        return [c.codigo for c in self.productos.all() if c.rol == MecanicaProducto.COMPRA]
+
+    @property
+    def codigos_regalo(self):
+        return [c.codigo for c in self.productos.all() if c.rol == MecanicaProducto.REGALO]
+
+
+class MecanicaProducto(models.Model):
+    COMPRA = "compra"
+    REGALO = "regalo"
+
+    mecanica = models.ForeignKey(Mecanica, on_delete=models.CASCADE, related_name="productos")
+    rol = models.CharField(max_length=6, choices=[(COMPRA, "Activa la promoción"), (REGALO, "Se regala")])
+    codigo = models.CharField(max_length=20, db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["mecanica", "rol", "codigo"], name="mecanica_producto_unico")]

@@ -15,7 +15,8 @@ MENU = [
         ("Peso vendido", "ventas:peso", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), None),
         ("Precios", "comercial:precios", TODOS, None),
         ("Verificar precios", "comercial:verificacion", TODOS, None),
-        ("Bonificaciones", None, TODOS, 6),
+        ("Bonificaciones", "comercial:bonificaciones", TODOS, None),
+        ("Malla de bonificaciones", "comercial:malla", TODOS, None),
     ]),
     ("Cargas", [
         ("Subir archivo", "cargas:subir", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), None),

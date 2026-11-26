@@ -19,6 +19,7 @@ from apps.auditoria.servicios import registrar
 
 from . import lectura
 from .lectores import bonificaciones as lector_bonif
+from .lectores import malla as lector_malla
 from .lectores import movimientos as lector_movimientos
 from .lectores import precios as lector_precios
 from .lectores import stock as lector_stock
@@ -35,7 +36,7 @@ class ErrorCarga(Exception):
 
 
 LECTORES = {"stock": lector_stock, "movimientos": lector_movimientos, "bonif_entregadas": lector_bonif,
-            "ventas": lector_ventas, "precios": lector_precios}
+            "ventas": lector_ventas, "precios": lector_precios, "malla": lector_malla}
 MAX_EJEMPLOS = 300
 
 

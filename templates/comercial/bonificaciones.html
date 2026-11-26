@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Bonificaciones{% endblock %}
+{% block encabezado %}Bonificaciones{% if desde %} · {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% endif %}{% endblock %}
+{% block acciones %}{% if desde %}<a href="{% url 'comercial:malla' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" role="button" class="outline">Ver la malla</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% if sin_datos %}
+  <div class="aviso ambar">Todavía no hay malla ni informe de bonificaciones. Sube la malla del mes de Molitalia y el informe de bonificaciones entregadas en «Subir archivo».</div>
+{% else %}
+<form method="get" class="filtros">
+  <label>Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <label>Mostrar <select name="estado"><option value="">Todas</option>
+    {% for clave, texto, cuantos, color in tarjetas %}<option value="{{ clave }}" {% if filtro == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" name="todas" value="1" {% if todas %}checked{% endif %}> Incluir las que no son para Lima</label>
+  <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
+</form>
+
+{% if not mecanicas.hay_movimientos %}<div class="aviso ambar">No hay movimientos de ICON cargados en este periodo: sin ellos no se sabe cuánto se vendió de los productos que activan cada promoción.</div>{% endif %}
+{% if mecanicas.cobertura_parcial %}<div class="aviso ambar">Los movimientos de ICON cargados cubren solo del {{ mecanicas.mov_desde|date:"d/m/Y" }} al {{ mecanicas.mov_hasta|date:"d/m/Y" }}: el máximo a regalar de este periodo queda incompleto.</div>{% endif %}
+{% if not mecanicas.hay_informe %}<div class="aviso ambar">No hay informe de bonificaciones entregadas en este periodo.</div>{% endif %}
+
+<h3>Por mecánica: debía regalarse contra se regaló</h3>
+<p class="ayuda">Con lo vendido de los productos que activan la promoción (movimientos de ICON) se calcula lo <strong>máximo</strong> que se pudo regalar. Es un máximo porque la promoción se cumple factura por factura y aquí solo está el total vendido: regalar menos es normal; regalar <strong>más</strong> que el máximo es una alerta. Todo en unidades de ICON.</p>
+<div class="tarjetas">{% for clave, texto, cuantos, color in tarjetas %}<article><header><span class="estado {{ color }}">{{ texto }}</span></header><h2><a href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&estado={{ clave }}">{{ cuantos }}</a></h2></article>{% endfor %}</div>
+<p><a href="?{{ request.GET.urlencode }}&exportar=mecanicas" role="button" class="outline">Exportar mecánicas a Excel</a></p>
+<div class="tabla-ancha" data-tabla="bonif-mecanicas"><table class="striped">
+  <thead><tr><th>Mecánica</th><th>Vigencia</th><th>Por la compra de</th><th>Se regala</th><th class="num">Unidades vendidas</th><th class="num">Máximo a regalar</th><th class="num">Entregado</th><th>Estado</th></tr></thead>
+  <tbody>{% for f in filas %}
+    <tr><td>{{ f.m.codigo }}{% if not f.aplica %} <span class="estado ambar">{{ f.m.ciudad }}</span>{% endif %}</td>
+      <td>{{ f.desde|date:"d/m" }} al {{ f.hasta|date:"d/m" }}</td>
+      <td><details><summary>{{ f.m.cantidad|floatformat:"-2" }} {% abbr f.m.unidad %} de {% if f.m.descripcion_compra %}{{ f.m.descripcion_compra|truncatechars:50 }}{% else %}{{ f.m.codigos_compra|join:", " }}{% endif %}</summary>
+        <small>{% for d in f.detalle %}{{ d.codigo }}{% if d.producto %} {{ d.producto.nombre }}{% else %} (no está en ICON){% endif %}: vendió {{ d.vendido|floatformat:"0g" }} UN; 1 promoción = {{ d.umbral|floatformat:"-2" }} UN{% if d.origen == "revisar" %} <span class="estado ambar">revisar</span>{% endif %}<br>{% endfor %}</small></details></td>
+      <td>{{ f.m.cantidad_regalo|floatformat:"-2" }} {% abbr f.m.unidad_regalo %} de {% if f.m.descripcion_regalo %}{{ f.m.descripcion_regalo|truncatechars:50 }}{% else %}{{ f.m.codigos_regalo|join:", " }}{% endif %}</td>
+      <td class="num">{{ f.vendido|floatformat:"0g" }}</td><td class="num">{{ f.maximo|floatformat:"0g" }}</td><td class="num">{{ f.entregado|floatformat:"0g" }}</td>
+      <td>{% if f.color %}<span class="estado {{ f.color }}">{{ f.estado_texto }}</span>{% else %}{{ f.estado_texto }}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8">No hay mecánicas con ese filtro en el periodo.</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<h3>Bodega de bonificaciones (004): salió contra entregado</h3>
+<p class="ayuda">Lo que salió de la bodega 004 según los movimientos de ICON (sin traslados), contra lo que el informe de Molitalia dice que se entregó. Una diferencia positiva es mercadería que salió sin aparecer como bonificación entregada.</p>
+{% if not bodega.hay_movimientos_004 %}<div class="aviso ambar">No hay movimientos de la bodega 004 en este periodo. Para este cruce, el reporte de movimientos de ICON debe incluir esa bodega.</div>{% endif %}
+<p><a href="?{{ request.GET.urlencode }}&exportar=bodega" role="button" class="outline">Exportar a Excel</a></p>
+<div class="tabla-ancha" data-tabla="bonif-bodega"><table class="striped">
+  <thead><tr><th>Producto</th><th class="num">Salió de la bodega 004</th><th class="num">Entregado según informe</th><th class="num">Diferencia</th></tr></thead>
+  <tbody>{% for f in bodega.filas %}
+    <tr><td><a href="{% url 'inventario:kardex' %}?producto={{ f.producto.pk }}&bodega=004">{{ f.producto.codigo }} {{ f.producto.nombre }}</a></td>
+      <td class="num">{{ f.salido|floatformat:"0g" }}</td><td class="num">{{ f.entregado|floatformat:"0g" }}</td>
+      <td class="num">{% if f.diferencia %}<span class="estado {% if f.diferencia > 0 %}rojo{% else %}ambar{% endif %}">{{ f.diferencia|floatformat:"0g" }}</span>{% else %}0{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4">Sin salidas ni entregas en el periodo.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

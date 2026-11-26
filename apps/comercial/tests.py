@@ -228,3 +228,156 @@ class PantallasTests(BasePrecios):
         consulta = Usuario.objects.create_user("lectura", password="Clave.Segura.2026", rol=Rol.CONSULTA)
         self.client.force_login(consulta)
         self.assertEqual(self.client.get(reverse("comercial:precios")).status_code, 200)
+
+
+# --- Entrega 6: bonificaciones -------------------------------------------------
+
+from apps.cargas.lectores.malla import codigos  # noqa: E402
+from apps.cargas.pruebas_util import (fila_mov, html_bonificaciones, html_movimientos,  # noqa: E402
+                                     movimientos_basicos)
+
+from . import bonificaciones as bon  # noqa: E402
+from .models import Mecanica  # noqa: E402
+
+ENCABEZADO_MALLA = [None, "Número Mecánica ", "Estado", "Tipo", "Canal(es) Objetivo", "Ciudad", "División", "Categoría",
+                    "código", "Por la compra de: (hasta 14 códigos)", "Cantidad", "UMD", "Código2", "En Bonificación:",
+                    "Cantidad2", "Unidad", "Inicio", "Fin", "Monto por compra"]
+
+
+def fila_malla(dts, compra, cantidad, umd, regalo, cantidad2, unidad="UN", ciudad="LIMA/PROVINCIA",
+               inicio=date(2026, 11, 1), fin=date(2026, 11, 30)):
+    return [None, dts, "VIGENTE", "SELL OUT", "DISTRIBUIDORAS", ciudad, "CONFITES", "CARAMELOS", compra,
+            "PRODUCTOS DEMO", cantidad, umd, regalo, "REGALO DEMO", cantidad2, unidad, inicio, fin, 10.5]
+
+
+FILAS_MALLA = [
+    fila_malla("DTS09999", 900001, 10, "UN", 900004, 2),
+    fila_malla("DTS00002", "900002/ 900003", 1, "CAJ", 900004, 1),
+    fila_malla("DTS00003", 900001, 1, "UN", 900004, 1, ciudad="PROVINCIA"),
+]
+
+
+def libro_malla(filas=None):
+    wb = Workbook()
+    wb.active.append(ENCABEZADO_MALLA)
+    for f in (FILAS_MALLA if filas is None else filas):
+        wb.active.append(f)
+    salida = io.BytesIO()
+    wb.save(salida)
+    return salida.getvalue()
+
+
+def informe(unidades_regalo):
+    fila = ["DISTRIBUIDORA DEMO", "004 - ALMACEN BONIFICACION", "70001", "VENDEDOR DEMO", "1001", "CLIENTE DEMO",
+            "2026-11-05", "B103-9", "1510", "DTS09999", "900004", "GOMAS EJEMPLO 12X90GR", "Bonificación", "0",
+            str(unidades_regalo), "0", "0", "0"]
+    return html_bonificaciones([fila], desde="2026-11-01", hasta="2026-11-30")
+
+
+class MallaTests(BasePrecios):
+    def test_codigos_separados_por_barra(self):
+        self.assertEqual(codigos("801783/801785/ 801962"), ["801783", "801785", "801962"])
+        self.assertEqual(codigos(801149), ["801149"])
+
+    def test_lee_la_malla_por_nombre_de_columna(self):
+        carga = self.subir(libro_malla(), nombre="MALLA NOVIEMBRE.xlsx")
+        self.assertEqual(carga.tipo, "malla")
+        self.assertEqual((carga.periodo_desde, carga.periodo_hasta), (date(2026, 11, 1), date(2026, 11, 30)))
+        self.assertEqual(Mecanica.objects.count(), 3)
+        m = Mecanica.objects.get(codigo="DTS00002")
+        self.assertEqual(m.codigos_compra, ["900002", "900003"])
+        self.assertEqual((m.cantidad, m.unidad, m.cantidad_regalo, m.unidad_regalo), (1, "CAJ", 1, "UN"))
+        self.assertFalse(Mecanica.objects.get(codigo="DTS00003").aplica_a_lima)
+        self.assertTrue(any("no son para Lima" in a for a in carga.avisos))
+
+    def test_columnas_en_otro_orden(self):
+        # Octubre trae columnas de más y empieza una columna antes: se lee igual.
+        filas = [f[1:] + ["x"] for f in FILAS_MALLA]
+        wb = Workbook()
+        wb.active.append(ENCABEZADO_MALLA[1:] + ["Monto de bonificación"])
+        for f in filas:
+            wb.active.append(f)
+        salida = io.BytesIO()
+        wb.save(salida)
+        self.subir(salida.getvalue(), nombre="MALLA OCTUBRE.xlsx")
+        self.assertEqual(Mecanica.objects.count(), 3)
+
+    def test_volver_a_subir_reemplaza_la_mecanica(self):
+        primera = self.subir(libro_malla(), nombre="MALLA.xlsx")
+        self.subir(libro_malla([fila_malla("DTS09999", 900001, 5, "UN", 900004, 1)]), nombre="MALLA CORREGIDA.xlsx")
+        vigentes = Mecanica.objects.vigentes()
+        self.assertEqual(vigentes.count(), 3)
+        self.assertEqual(vigentes.get(codigo="DTS09999").cantidad, 5)
+        primera.refresh_from_db()
+        self.assertEqual(primera.estado, EstadoCarga.VIGENTE)   # sus otras 2 mecánicas siguen
+
+    def test_fila_sin_codigos_se_rechaza(self):
+        carga = self.subir(libro_malla(FILAS_MALLA + [fila_malla("DTS00009", None, 1, "UN", 900004, 1)]),
+                           nombre="MALLA.xlsx")
+        self.assertEqual(carga.filas_rechazadas, 1)
+
+
+class CruceBonificacionesTests(BasePrecios):
+    def setUp(self):
+        super().setUp()
+        stock = cargas.crear_borrador(archivo(libro_stock(), "CONSOLIDADO 16-11-2026.xlsx"), self.admin)
+        cargas.confirmar(stock.pk, self.admin, date(2026, 11, 16))
+        # Ventas de 900001: 35 − 2 devueltas = 33. De la bodega 004 salen 5 gomas.
+        filas = movimientos_basicos()[:-1]
+        filas.append(fila_mov("900004", "B103-9", "2026-11-05", salidas="5", saldo="25", bodega="004",
+                              nombre="GOMAS EJEMPLO 12X90GR"))
+        self.subir(html_movimientos(filas), nombre="MOVIMIENTOS.xls")
+        self.subir(libro_malla(), nombre="MALLA NOVIEMBRE.xlsx")
+        self.periodo = (date(2026, 11, 1), date(2026, 11, 30))
+
+    def test_regalo_dentro_de_lo_posible(self):
+        self.subir(informe(6), nombre="informe bonificaciones.xls")
+        filas = {f["m"].codigo: f for f in bon.cruce_mecanicas(*self.periodo)["filas"]}
+        f = filas["DTS09999"]
+        self.assertEqual(f["vendido"], Decimal("33"))
+        self.assertEqual(f["maximo"], Decimal("6"))           # 33 / 10 = 3 promociones × 2
+        self.assertEqual(f["entregado"], Decimal("6"))
+        self.assertEqual(f["estado"], bon.Estado.OK)
+        self.assertEqual(filas["DTS00002"]["estado"], bon.Estado.SIN_VENTAS)
+        self.assertFalse(filas["DTS00003"]["aplica"])
+
+    def test_se_regalo_de_mas(self):
+        self.subir(informe(7), nombre="informe bonificaciones.xls")
+        datos = bon.cruce_mecanicas(*self.periodo)
+        self.assertEqual(datos["filas"][0]["m"].codigo, "DTS09999")      # las alertas primero
+        self.assertEqual(datos["filas"][0]["estado"], bon.Estado.DE_MAS)
+        self.assertEqual(datos["conteo"][bon.Estado.DE_MAS], 1)
+
+    def test_sin_entregas(self):
+        datos = bon.cruce_mecanicas(*self.periodo)
+        estados = {f["m"].codigo: f["estado"] for f in datos["filas"]}
+        self.assertEqual(estados["DTS09999"], bon.Estado.SIN_ENTREGAS)
+        self.assertFalse(datos["hay_informe"])
+        self.assertTrue(datos["cobertura_parcial"])          # los movimientos solo cubren del 3 al 5/11
+
+    def test_caja_usa_el_factor_de_icon(self):
+        filas = {f["m"].codigo: f for f in bon.cruce_mecanicas(*self.periodo)["filas"]}
+        umbrales = {d["codigo"]: d["umbral"] for d in filas["DTS00002"]["detalle"]}
+        self.assertEqual(umbrales["900002"], 96)             # 1 CAJ = 96 unidades según el stock
+
+    def test_bodega_004_contra_informe(self):
+        self.subir(informe(7), nombre="informe bonificaciones.xls")
+        datos = bon.cruce_bodega(*self.periodo)
+        fila = next(f for f in datos["filas"] if f["producto"].codigo == "900004")
+        self.assertEqual((fila["salido"], fila["entregado"], fila["diferencia"]), (5, 7, -2))
+        self.assertTrue(datos["hay_movimientos_004"])
+
+    def test_pantallas(self):
+        self.subir(informe(7), nombre="informe bonificaciones.xls")
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("comercial:bonificaciones") + "?desde=2026-11-01&hasta=2026-11-30")
+        self.assertContains(r, "Se regaló más de lo posible")
+        self.assertContains(r, "GOMAS EJEMPLO")
+        r = self.client.get(reverse("comercial:bonificaciones"))      # periodo sugerido: noviembre
+        self.assertContains(r, "DTS09999")
+        for exportar in ("mecanicas", "bodega"):
+            r = self.client.get(reverse("comercial:bonificaciones") + f"?desde=2026-11-01&hasta=2026-11-30&exportar={exportar}")
+            self.assertIn("spreadsheetml", r["Content-Type"])
+        r = self.client.get(reverse("comercial:malla") + "?q=900003")
+        self.assertContains(r, "DTS00002")
+        self.assertNotContains(r, "DTS09999")

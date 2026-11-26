@@ -98,3 +98,69 @@ def verificacion(request):
         "tarjetas": [(k, t, (datos or {}).get("conteo", {}).get(k, 0), servicios.Estado.COLOR[k])
                      for k, t in servicios.Estado.TEXTOS.items()],
     })
+
+
+def _periodo(request):
+    from .bonificaciones import periodo_sugerido
+
+    try:
+        desde = date.fromisoformat(request.GET.get("desde", ""))
+        hasta = date.fromisoformat(request.GET.get("hasta", ""))
+        if hasta < desde:
+            desde, hasta = hasta, desde
+        return desde, hasta
+    except ValueError:
+        return periodo_sugerido()
+
+
+@rol_requerido(*TODOS)
+def bonificaciones(request):
+    """RF-22: lo que correspondía regalar contra lo que se regaló y lo que salió de la bodega."""
+    from . import bonificaciones as bon
+
+    desde, hasta = _periodo(request)
+    if desde is None:
+        return render(request, "comercial/bonificaciones.html", {"sin_datos": True})
+    mecanicas = bon.cruce_mecanicas(desde, hasta)
+    bodega = bon.cruce_bodega(desde, hasta)
+    filtro = request.GET.get("estado", "")
+    filas = [f for f in mecanicas["filas"] if f["aplica"]] if request.GET.get("todas") != "1" else mecanicas["filas"]
+    if filtro:
+        filas = [f for f in filas if f["estado"] == filtro]
+    exportar = request.GET.get("exportar")
+    if exportar == "mecanicas":
+        return respuesta_excel(
+            f"bonificaciones_{desde:%Y-%m-%d}_{hasta:%Y-%m-%d}.xlsx", "Por mecánica",
+            ["Mecánica", "Ciudad", "Desde", "Hasta", "Compra", "Cantidad", "Unidad", "Regalo", "Cantidad regalo",
+             "Unidad regalo", "Unidades vendidas", "Máximo a regalar (UN)", "Entregado (UN)", "Estado"],
+            ([f["m"].codigo, f["m"].ciudad, f["desde"], f["hasta"], " / ".join(f["m"].codigos_compra),
+              _f(f["m"].cantidad), f["m"].unidad, " / ".join(f["m"].codigos_regalo), _f(f["m"].cantidad_regalo),
+              f["m"].unidad_regalo, _f(f["vendido"]), _f(f["maximo"]), _f(f["entregado"]), f["estado_texto"]]
+             for f in filas))
+    if exportar == "bodega":
+        return respuesta_excel(
+            f"bodega_bonificaciones_{desde:%Y-%m-%d}_{hasta:%Y-%m-%d}.xlsx", "Bodega 004",
+            ["Código", "Producto", "Salió de la bodega 004 (UN)", "Entregado según informe (UN)", "Diferencia (UN)"],
+            ([f["producto"].codigo, f["producto"].nombre, _f(f["salido"]), _f(f["entregado"]), _f(f["diferencia"])]
+             for f in bodega["filas"]))
+    return render(request, "comercial/bonificaciones.html", {
+        "desde": desde, "hasta": hasta, "mecanicas": mecanicas, "filas": filas, "bodega": bodega,
+        "filtro": filtro, "todas": request.GET.get("todas") == "1",
+        "tarjetas": [(k, t, mecanicas["conteo"].get(k, 0), bon.Estado.COLOR[k]) for k, t in bon.Estado.TEXTOS.items()],
+    })
+
+
+@rol_requerido(*TODOS)
+def malla(request):
+    """RF-21: la malla guardada, mecánica por mecánica."""
+    from .bonificaciones import mecanicas_del_periodo
+
+    desde, hasta = _periodo(request)
+    filas = list(mecanicas_del_periodo(desde, hasta)) if desde else []
+    buscar = request.GET.get("q", "").strip()
+    if buscar:
+        b = sin_tildes(buscar)
+        filas = [m for m in filas if b in sin_tildes(f"{m.codigo} {m.descripcion_compra} {m.descripcion_regalo} "
+                                                     f"{' '.join(m.codigos_compra + m.codigos_regalo)}")]
+    return render(request, "comercial/malla.html", {"desde": desde, "hasta": hasta, "filas": filas,
+                                                    "buscar": buscar})
