@@ -57,3 +57,20 @@ class SinonimoForm(forms.Form):
         if tipo and datos.get("campo") not in {c.campo for c in tipo.columnas}:
             raise forms.ValidationError("Esa columna no existe para ese tipo de archivo.")
         return datos
+
+
+MESES = [(1, "Enero"), (2, "Febrero"), (3, "Marzo"), (4, "Abril"), (5, "Mayo"), (6, "Junio"), (7, "Julio"),
+         (8, "Agosto"), (9, "Setiembre"), (10, "Octubre"), (11, "Noviembre"), (12, "Diciembre")]
+
+
+class ConfirmarMesForm(forms.Form):
+    """Para archivos mensuales: el mes sale del nombre y el año se confirma."""
+
+    mes = forms.TypedChoiceField(label="Mes de los datos", choices=MESES, coerce=int)
+    anio = forms.IntegerField(label="Año", min_value=2020, max_value=2100,
+                              widget=forms.NumberInput(attrs={"min": 2020, "max": 2100}))
+
+    def fecha(self):
+        from datetime import date
+
+        return date(self.cleaned_data["anio"], self.cleaned_data["mes"], 1)

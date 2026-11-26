@@ -12,7 +12,7 @@ MENU = [
         ("Productos", "productos:lista", TODOS, None),
         ("Kardex", "inventario:kardex", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA), None),
         ("Resumen mensual", "inventario:resumen", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA), None),
-        ("Peso vendido", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), 4),
+        ("Peso vendido", "ventas:peso", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), None),
         ("Precios", None, TODOS, 5),
         ("Bonificaciones", None, TODOS, 6),
     ]),

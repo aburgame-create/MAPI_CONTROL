@@ -21,6 +21,7 @@ from . import lectura
 from .lectores import bonificaciones as lector_bonif
 from .lectores import movimientos as lector_movimientos
 from .lectores import stock as lector_stock
+from .lectores import ventas as lector_ventas
 from .models import Carga, EstadoCarga
 from .periodo import avisos_periodo, fecha_desde_nombre
 
@@ -32,7 +33,8 @@ class ErrorCarga(Exception):
         self.tipo = tipo
 
 
-LECTORES = {"stock": lector_stock, "movimientos": lector_movimientos, "bonif_entregadas": lector_bonif}
+LECTORES = {"stock": lector_stock, "movimientos": lector_movimientos, "bonif_entregadas": lector_bonif,
+            "ventas": lector_ventas}
 MAX_EJEMPLOS = 300
 
 

@@ -52,22 +52,33 @@ def codigo_limpio(valor) -> str:
     return texto
 
 
-_UNIDAD = r"(KG|KGS|KILOS?|GR|GRS|GRAMOS|G|ML|LT|L)"
+_UNIDAD = r"(KG|KGS|KILOS?|K|GR|GRS|GRAMOS|G|ML|LT|L)"
 _PESO = re.compile(r"(\d+(?:[.,]\d+)?)\s*" + _UNIDAD + r"\b\.?", re.IGNORECASE)
 _MULTIPLOS = re.compile(r"((?:\d+\s*X\s*)+)(\d+(?:[.,]\d+)?)\s*" + _UNIDAD + r"\b", re.IGNORECASE)
 
 
+_SIN_UNIDAD = re.compile(r"\d+\s*X\s*(\d+(?:[.,]\d+)?)\s*$", re.IGNORECASE)
+
+
 def peso_desde_nombre(nombre):
     """Peso por unidad en kg leído del nombre: «MARCO POLO SPAGHETTI 12X1 KG» → 1.000;
-    «AMBRUJOS ... 25 X 252 GR» → 0.252. None si no se puede leer."""
-    coincidencias = list(_PESO.finditer(str(nombre or "")))
+    «AMBRUJOS ... 25 X 252 GR» → 0.252. Si termina en «12X210» sin unidad, se asume
+    gramos (o kilos si el número es menor que 10, como «24X0.567»). None si no se puede leer."""
+    texto = str(nombre or "").replace("\xa0", " ").strip()
+    coincidencias = list(_PESO.finditer(texto))
     if not coincidencias:
-        return None
+        m = _SIN_UNIDAD.search(texto)
+        if not m:
+            return None
+        valor = Decimal(m.group(1).replace(",", "."))
+        if valor <= 0:
+            return None
+        return (valor if valor < 10 else valor / 1000).quantize(Decimal("0.0001"))
     numero, unidad = coincidencias[-1].group(1), coincidencias[-1].group(2).upper()
     valor = Decimal(numero.replace(",", "."))
     if valor <= 0:
         return None
-    if unidad.startswith(("KG", "KILO", "L")):
+    if unidad.startswith(("K", "L")):
         return valor.quantize(Decimal("0.0001"))
     return (valor / 1000).quantize(Decimal("0.0001"))
 

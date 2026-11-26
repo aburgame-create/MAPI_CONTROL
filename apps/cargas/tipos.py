@@ -111,17 +111,18 @@ VENTAS = TipoArchivo(
     origen="ICON",
     periodo="mes",
     entrega=4,
-    disponible=False,
     roles=(Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS),
     columnas=(
         Columna("vendedor", "Vendedor", ("Vendedor",)),
         Columna("familia", "Familia", ("Categoria", "Categoría")),
         Columna("division", "División", ("Linea", "Línea")),
-        Columna("codigo", "Código", ("CODIGO", "Codigo")),
+        Columna("codigo", "Código", ("CODIGO", "Codigo", "Código")),
         Columna("producto", "Producto", ("Producto",)),
         Columna("importe", "Importe vendido", ("Ventas",)),
         Columna("unidades", "Unidades vendidas", ("Cantidad neta", "Cant. neta")),
+        Columna("peso", "Peso (kg)", ("PESO",), obligatoria=False),
     ),
+    ignorar=("presupuesto", "ejecucion", "sku"),
 )
 
 MALLA = TipoArchivo(

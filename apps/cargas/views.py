@@ -11,7 +11,7 @@ from apps.cuentas.models import Rol
 from apps.cuentas.permisos import rol_requerido
 
 from . import servicios
-from .forms import AnularForm, ConfirmarForm, SinonimoForm, SubirArchivoForm
+from .forms import AnularForm, ConfirmarForm, ConfirmarMesForm, SinonimoForm, SubirArchivoForm
 from .lectura import ErrorLectura
 from .models import Carga, EstadoCarga, SinonimoColumna
 from .tipos import TIPOS, opciones_para
@@ -59,6 +59,14 @@ def vista_previa(request, pk):
     if not analisis.periodo_editable:
         form = None
         fecha, hasta = analisis.periodo_desde, analisis.periodo_hasta
+    elif carga.definicion.periodo == "mes":
+        if "mes" in datos:
+            form = ConfirmarMesForm(datos)
+            fecha = form.fecha() if form.is_valid() else None
+        else:
+            inicial = analisis.periodo_desde
+            form = ConfirmarMesForm(initial={"mes": inicial.month, "anio": inicial.year} if inicial else None)
+            fecha = inicial
     elif "fecha" in datos:
         form = ConfirmarForm(datos)
         fecha = form.cleaned_data["fecha"] if form.is_valid() else None

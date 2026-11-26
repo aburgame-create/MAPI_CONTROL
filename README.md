@@ -14,7 +14,7 @@ se abre desde el navegador de las demás PCs de la red.
 | 1. Base | Login con bloqueo, usuarios y roles, auditoría, respaldo diario, configuración, glosario | ✅ Lista para probar |
 | 2. Productos | Subir archivo, stock, catálogo, marcas, pesos, cajas + picos | ✅ Lista para probar |
 | 3. Kardex | Movimientos e informe de bonificaciones | ✅ Lista para probar |
-| 4. Peso vendido | Ventas del mes y Excel para Ana | Pendiente |
+| 4. Peso vendido | Ventas del mes y Excel para Ana | ✅ Lista para probar |
 | 5. Precios | Listas Molitalia, variación, IGV | Pendiente |
 | 6. Bonificaciones | Malla y cruce con lo entregado | Pendiente |
 | 7. Inicio | Discrepancias e indicadores | Pendiente |
@@ -107,6 +107,22 @@ carpeta del código, `instalar.bat` lo mueve solo a la carpeta de datos.
   saldo final, **cruzado con el stock de ICON** del último día del mes que tenga stock cargado. Muestra la diferencia sin y
   con bonificaciones, y por defecto solo los productos que no cuadran.
 - **Inactivos sugeridos** ahora exige también «sin movimiento en 90 días» (configurable).
+
+## Qué trae la entrega 4
+
+- **Ventas del mes de ICON** (por ejemplo `01_ENERO.xlsx`): el mes se toma del nombre del archivo y el año se confirma
+  antes de guardar. Se ignoran las filas «Sub Total», «Total» y el listado final de productos sin vendedor y en cero.
+  Volver a subir el mismo mes **reemplaza** la carga anterior (y si se anula, vuelve la anterior). La división y la
+  familia de cada producto se actualizan con lo que trae ICON.
+- **Peso vendido** (menú Consultas): unidades vendidas × peso por unidad, con totales del mes y desglose por división,
+  vendedor y producto. Arriba se ve cuántos productos no tienen peso.
+- **Completar pesos pendientes**: si un producto no tiene peso (no se pudo leer del nombre ni del stock), se escribe a
+  mano en kilos desde la misma pantalla. Queda en auditoría y las cargas futuras no lo sobrescriben.
+- **Descargar Excel con PESO**: devuelve el mismo Excel que se subió, igualito, pero con la columna PESO llena (en kg)
+  fila por fila. Es el archivo que Ana usa a fin de mes.
+
+Prueba sugerida: Subir archivo → elegir `01_ENERO.xlsx` → confirmar Enero y el año → Consultas → Peso vendido →
+Descargar Excel con PESO.
 
 ## Restaurar un respaldo
 
