@@ -9,15 +9,15 @@ MENU = [
         ("Inicio", "core:inicio", TODOS, None),
     ]),
     ("Consultas", [
-        ("Productos", None, TODOS, 2),
+        ("Productos", "productos:lista", TODOS, None),
         ("Kardex", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA), 3),
         ("Peso vendido", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), 4),
         ("Precios", None, TODOS, 5),
         ("Bonificaciones", None, TODOS, 6),
     ]),
     ("Cargas", [
-        ("Subir archivo", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), 2),
-        ("Historial de cargas", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), 2),
+        ("Subir archivo", "cargas:subir", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), None),
+        ("Historial de cargas", "cargas:historial", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), None),
     ]),
     ("Ayuda", [
         ("Glosario", "catalogo:glosario", TODOS, None),
@@ -26,6 +26,8 @@ MENU = [
     ("Administración", [
         ("Usuarios", "cuentas:usuarios", SOLO_ADMIN, None),
         ("Auditoría", "auditoria:lista", SOLO_ADMIN, None),
+        ("Marcas", "productos:marcas", (Rol.ADMINISTRADOR, Rol.OPERACIONES), None),
+        ("Diccionario de columnas", "cargas:diccionario", SOLO_ADMIN, None),
         ("Configuración", "core:configuracion", SOLO_ADMIN, None),
         ("Respaldos", "core:respaldos", SOLO_ADMIN, None),
     ]),

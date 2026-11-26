@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}Diccionario de columnas{% endblock %}
+{% block encabezado %}Diccionario de columnas{% endblock %}
+{% block contenido %}
+<p>Cada columna de los Excel se reconoce por cualquiera de estos nombres (sin importar mayúsculas, tildes ni el orden de las columnas).
+Si ICON o Molitalia cambian el nombre de una columna, agrégalo aquí y vuelve a subir el archivo.</p>
+
+{% if pedido %}
+<article>
+  <header><strong>Agregar un nombre para «{{ pedido.nombre_claro }}»</strong></header>
+  <form method="post" class="angosto">
+    {% csrf_token %}
+    {{ form.campo }}
+    <label>{{ form.tipo.label }} {{ form.tipo }}</label>
+    <label>{{ form.nombre.label }} {{ form.nombre }}
+      {% if form.nombre.errors %}<ul class="errorlist">{% for e in form.nombre.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</label>
+    {% if form.non_field_errors %}<div class="aviso rojo">{{ form.non_field_errors }}</div>{% endif %}
+    <button type="submit">Agregar sinónimo</button>
+  </form>
+</article>
+{% endif %}
+
+{% for t in tipos %}
+  <h3>{{ t.tipo.nombre }} <small class="ayuda">({{ t.tipo.origen }}{% if not t.tipo.disponible %} · se habilita en la entrega {{ t.tipo.entrega }}{% endif %})</small></h3>
+  <div class="tabla-ancha"><table class="striped">
+    <thead><tr><th>Nombre claro en Mapi</th><th>Obligatoria</th><th>Nombres que se aceptan en el Excel</th><th>Agregados por el administrador</th><th></th></tr></thead>
+    <tbody>
+    {% for c in t.columnas %}
+      <tr>
+        <td><strong>{{ c.col.nombre_claro }}</strong></td>
+        <td>{% if c.col.obligatoria %}Sí{% else %}No{% endif %}</td>
+        <td class="texto-largo">{{ c.col.sinonimos|join:" · " }}</td>
+        <td class="texto-largo">{{ c.extra|join:" · "|default:"—" }}</td>
+        <td><a href="?tipo={{ t.tipo.clave }}&campo={{ c.col.campo }}">Agregar nombre</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+{% endfor %}
+{% endblock %}

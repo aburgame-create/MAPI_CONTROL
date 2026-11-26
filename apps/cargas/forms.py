@@ -1,0 +1,59 @@
+import re
+
+from django import forms
+
+from .tipos import TIPOS
+
+EXTENSIONES = (".xlsx", ".xls", ".xlsm", ".htm", ".html")
+
+
+class SubirArchivoForm(forms.Form):
+    archivo = forms.FileField(
+        label="Archivo de Excel",
+        widget=forms.ClearableFileInput(attrs={"accept": ",".join(EXTENSIONES)}),
+        help_text="Stock consolidado de ICON (.xlsx o .xls). El sistema reconoce el tipo por sus columnas.",
+    )
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data["archivo"]
+        if not archivo.name.lower().endswith(EXTENSIONES):
+            raise forms.ValidationError("Sube un archivo de Excel (.xlsx o .xls).")
+        if archivo.size > 60 * 1024 * 1024:
+            raise forms.ValidationError("El archivo pesa más de 60 MB.")
+        return archivo
+
+
+class ConfirmarForm(forms.Form):
+    fecha = forms.DateField(label="Fecha de los datos", widget=forms.DateInput(attrs={"type": "date"},
+                                                                              format="%Y-%m-%d"),
+                            input_formats=["%Y-%m-%d", "%d/%m/%Y"])
+
+
+class AnularForm(forms.Form):
+    motivo = forms.CharField(label="Motivo de la anulación", min_length=5, max_length=300,
+                             widget=forms.TextInput(attrs={"minlength": 5, "maxlength": 300}))
+
+
+class SinonimoForm(forms.Form):
+    tipo = forms.ChoiceField(label="Tipo de archivo")
+    campo = forms.CharField(widget=forms.HiddenInput)
+    nombre = forms.CharField(label="Nombre de la columna en el Excel", max_length=80,
+                             widget=forms.TextInput(attrs={"maxlength": 80,
+                                                           "pattern": r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ .%()/_-]+"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tipo"].choices = [(t.clave, t.nombre) for t in TIPOS.values()]
+
+    def clean_nombre(self):
+        valor = self.cleaned_data["nombre"].strip()
+        if not re.fullmatch(r"[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ .%()/_-]+", valor):
+            raise forms.ValidationError("Solo letras, números, espacios y . % ( ) / _ -")
+        return valor
+
+    def clean(self):
+        datos = super().clean()
+        tipo = TIPOS.get(datos.get("tipo"))
+        if tipo and datos.get("campo") not in {c.campo for c in tipo.columnas}:
+            raise forms.ValidationError("Esa columna no existe para ese tipo de archivo.")
+        return datos

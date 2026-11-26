@@ -5,6 +5,8 @@ urlpatterns = [
     path("cuentas/", include("apps.cuentas.urls")),
     path("auditoria/", include("apps.auditoria.urls")),
     path("glosario/", include("apps.catalogo.urls")),
+    path("productos/", include("apps.catalogo.urls_productos")),
+    path("cargas/", include("apps.cargas.urls")),
 ]
 
 handler403 = "apps.core.views.error_403"

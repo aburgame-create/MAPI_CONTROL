@@ -73,6 +73,8 @@ INSTALLED_APPS = [
     "apps.cuentas",
     "apps.auditoria",
     "apps.catalogo",
+    "apps.inventario",
+    "apps.cargas",
 ]
 
 MIDDLEWARE = [
@@ -180,3 +182,16 @@ LOGGING = {
 if PRUEBAS:
     MAPI_RESPALDO_AUTOMATICO = False
 
+# Excel originales de cada carga (trazabilidad), en la carpeta de datos.
+MEDIA_ROOT = DATOS_DIR / "archivos"
+MEDIA_URL = "media/"
+# Tamaño máximo de un archivo subido (los movimientos de ICON pesan unos 20 MB).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 60 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+if PRUEBAS:
+    import tempfile  # noqa: E402
+
+    # Las pruebas guardan los Excel subidos en una carpeta temporal.
+    MEDIA_ROOT = Path(tempfile.mkdtemp(prefix="mapi_pruebas_"))
+    LOGGING["loggers"]["mapi"]["level"] = "CRITICAL"  # los fallos simulados no ensucian la salida

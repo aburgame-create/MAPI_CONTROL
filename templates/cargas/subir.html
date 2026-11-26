@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Subir archivo{% endblock %}
+{% block encabezado %}Subir archivo{% endblock %}
+{% block contenido %}
+{% if error %}
+  <div class="aviso rojo" role="alert">
+    <strong>{{ error }}</strong>
+    {% if error.columnas %}
+      <ul>
+        {% for c in error.columnas %}
+          <li>{{ c.texto }}
+            {% if user.es_admin and c.parecida %}
+              <a href="{% url 'cargas:diccionario' %}?tipo={{ error.tipo.clave }}&campo={{ c.campo }}&nombre={{ c.parecida|urlencode }}">Agregar «{{ c.parecida }}» como sinónimo</a>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if not user.es_admin %}<small>Pide al administrador que agregue el nombre nuevo en el diccionario de columnas.</small>{% endif %}
+    {% endif %}
+  </div>
+{% endif %}
+<article>
+  <form method="post" enctype="multipart/form-data" class="angosto">
+    {% csrf_token %}
+    {% include "parciales/form.html" %}
+    <button type="submit">Revisar archivo</button>
+  </form>
+  <p class="ayuda">Nada se guarda todavía: primero verás una vista previa con las filas nuevas, las que reemplazan datos y las rechazadas.</p>
+</article>
+<h3>Qué puedes subir</h3>
+<table>
+  <thead><tr><th>Archivo</th><th>De dónde</th><th>Si se vuelve a subir</th></tr></thead>
+  <tbody>
+  {% for t in tipos %}
+    <tr><td>{{ t.nombre }}</td><td>{{ t.origen }}</td><td>{% if t.periodo == "dia" %}Reemplaza el stock de esa fecha{% else %}Reemplaza ese periodo{% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="3">Tu rol todavía no tiene archivos para subir en esta entrega.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="ayuda">Ventas, movimientos, listas de precios y bonificaciones se habilitan en las próximas entregas.</p>
+{% endblock %}

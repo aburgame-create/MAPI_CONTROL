@@ -12,7 +12,7 @@ se abre desde el navegador de las demás PCs de la red.
 | Entrega | Contenido | Estado |
 |---|---|---|
 | 1. Base | Login con bloqueo, usuarios y roles, auditoría, respaldo diario, configuración, glosario | ✅ Lista para probar |
-| 2. Productos | Subir archivo, stock, catálogo, marcas, pesos, cajas + picos | Pendiente |
+| 2. Productos | Subir archivo, stock, catálogo, marcas, pesos, cajas + picos | ✅ Lista para probar |
 | 3. Kardex | Movimientos e informe de bonificaciones | Pendiente |
 | 4. Peso vendido | Ventas del mes y Excel para Ana | Pendiente |
 | 5. Precios | Listas Molitalia, variación, IGV | Pendiente |
@@ -69,6 +69,28 @@ carpeta del código, `instalar.bat` lo mueve solo a la carpeta de datos.
 - **Configuración**: tolerancia de precios, IGV, días de «sin movimiento» y «pocos días de inventario», carpeta de respaldos
   y si cada hoja de precios de Molitalia incluye IGV (DIM LIMA = sí, por defecto).
 - **Glosario** de abreviaturas: al pasar el cursor sobre una abreviatura subrayada se ve su significado; el administrador agrega términos.
+
+## Qué trae la entrega 2
+
+- **Subir archivo**: una sola pantalla. El sistema reconoce el tipo por sus columnas (en esta entrega, el stock
+  consolidado de ICON; acepta .xlsx, .xls y la página HTML con extensión .xls que exporta ICON).
+  - Huella del archivo: el mismo archivo no se carga dos veces aunque tenga otro nombre.
+  - Vista previa antes de guardar: filas nuevas, filas que reemplazan datos (con cantidad anterior y nueva),
+    rechazadas (con número de fila y motivo) y productos nuevos. Nada se guarda hasta pulsar «Confirmar».
+  - Fecha de los datos: se toma del nombre del archivo (`CONSOLIDADO 16-11-2026.xlsx`); si no la trae, hay que elegirla.
+  - Subir otra vez la misma fecha reemplaza la carga anterior (nunca se suma dos veces).
+- **Historial de cargas** con usuario, fecha, periodo, huella, Excel original descargable y **anulación con motivo**
+  (solo Administrador): la carga anulada deja de contar y la anterior vuelve a estar vigente. Nada se borra.
+- **Diccionario de columnas**: si ICON renombra una columna, el aviso dice cuál falta y cuál se parece; el administrador
+  la agrega como sinónimo desde la pantalla, sin tocar código.
+- **Productos**: se crean solo desde el stock de ICON. Lista con búsqueda (sin importar mayúsculas ni tildes), filtros,
+  stock por bodega en CAJ | PIC | UN y exportación a Excel. En la ficha se editan marca, peso, factor, inactivo y notas,
+  con historial de cambios. Lo escrito a mano nunca lo pisa una carga nueva.
+- **Factor de empaque** calculado del stock de ICON ((unidades − picos) ÷ cajas); si no se puede, se lee del nombre y queda
+  «por revisar». **Peso por unidad** calculado de la columna «Kg» de ICON (que viene en gramos) o del nombre.
+- **Marcas**: cada marca de ICON se asocia una vez a su marca general (con sugerencia automática) y los productos la heredan.
+- **Inactivos sugeridos**: productos con 1 unidad o menos en el último stock (desde la entrega 3 también se exigirá
+  «sin movimiento en 90 días»).
 
 ## Restaurar un respaldo
 

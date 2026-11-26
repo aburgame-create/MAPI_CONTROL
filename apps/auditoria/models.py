@@ -17,6 +17,11 @@ class Accion(models.TextChoices):
     GLOSARIO = "glosario", "Glosario cambiado"
     RESPALDO = "respaldo", "Respaldo de la base de datos"
     ACCESO_DENEGADO = "acceso_denegado", "Acceso denegado a una pantalla"
+    CARGA = "carga", "Carga de archivo confirmada"
+    CARGA_ANULADA = "carga_anulada", "Carga anulada"
+    PRODUCTO = "producto", "Producto editado"
+    MARCA = "marca", "Marcas asignadas"
+    DICCIONARIO = "diccionario", "Diccionario de columnas cambiado"
 
 
 class RegistroAuditoria(models.Model):
