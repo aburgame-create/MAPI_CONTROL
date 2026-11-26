@@ -55,32 +55,33 @@ def vista_previa(request, pk):
         return redirect("cargas:subir")
 
     datos = request.POST if request.method == "POST" else request.GET
-    if "fecha" in datos:
+    hasta = None
+    if not analisis.periodo_editable:
+        form = None
+        fecha, hasta = analisis.periodo_desde, analisis.periodo_hasta
+    elif "fecha" in datos:
         form = ConfirmarForm(datos)
+        fecha = form.cleaned_data["fecha"] if form.is_valid() else None
     else:
         form = ConfirmarForm(initial={"fecha": analisis.periodo_desde} if analisis.periodo_desde else None)
-    fecha = None
-    if form.is_bound and form.is_valid():
-        fecha = form.cleaned_data["fecha"]
-    elif not form.is_bound:
         fecha = analisis.periodo_desde
 
     if request.method == "POST" and fecha is not None:
         try:
-            carga, creada = servicios.confirmar(carga.pk, request.user, fecha)
+            carga, creada = servicios.confirmar(carga.pk, request.user, fecha, hasta)
         except servicios.ErrorCarga as e:
             messages.error(request, str(e))
         else:
             if creada:
-                messages.success(request, f"Carga guardada: {carga.filas_nuevas + carga.filas_reemplazadas} filas "
+                messages.success(request, f"Carga guardada: {carga.filas_nuevas} filas "
                                           f"y {carga.productos_nuevos} productos nuevos.")
             else:
                 messages.info(request, "Esta carga ya estaba guardada.")
             return redirect("cargas:detalle", pk=carga.pk)
 
-    previa = servicios.vista_previa(carga, analisis, fecha) if fecha else None
+    previa = servicios.vista_previa(carga, analisis, fecha, hasta) if fecha else None
     return render(request, "cargas/vista_previa.html", {
-        "carga": carga, "analisis": analisis, "previa": previa, "form": form, "fecha": fecha,
+        "carga": carga, "analisis": analisis, "previa": previa, "form": form, "fecha": fecha, "hasta": hasta,
     })
 
 

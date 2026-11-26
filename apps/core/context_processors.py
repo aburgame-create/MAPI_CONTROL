@@ -10,7 +10,8 @@ MENU = [
     ]),
     ("Consultas", [
         ("Productos", "productos:lista", TODOS, None),
-        ("Kardex", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA), 3),
+        ("Kardex", "inventario:kardex", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA), None),
+        ("Resumen mensual", "inventario:resumen", (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA), None),
         ("Peso vendido", None, (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS), 4),
         ("Precios", None, TODOS, 5),
         ("Bonificaciones", None, TODOS, 6),

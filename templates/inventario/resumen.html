@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Resumen mensual{% endblock %}
+{% block encabezado %}Resumen mensual de inventario{% endblock %}
+{% block acciones %}<a href="?{{ consulta }}&exportar=excel" role="button" class="outline">Exportar a Excel</a>{% endblock %}
+{% block contenido %}
+<form method="get" class="filtros">
+  <label>Mes
+    <select name="mes">{% for a, m in meses %}<option value="{{ a }}-{{ m }}" {% if a == anio and m == mes %}selected{% endif %}>{{ m|stringformat:"02d" }}/{{ a }}</option>{% empty %}<option>Sin movimientos cargados</option>{% endfor %}</select>
+  </label>
+  <label>Bodega <select name="bodega">{% for b in bodegas %}<option value="{{ b.codigo }}" {% if b == bodega %}selected{% endif %}>{{ b.codigo }} {{ b.nombre_corto }}</option>{% endfor %}</select></label>
+  <label>Mostrar <select name="solo"><option value="diferencias" {% if solo == "diferencias" %}selected{% endif %}>Solo los que no cuadran</option><option value="todos" {% if solo == "todos" %}selected{% endif %}>Todos</option></select></label>
+  <label>Buscar <input type="search" name="q" value="{{ q }}" placeholder="Código o nombre"></label>
+  <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
+</form>
+
+{% if datos.fecha_stock %}
+  <div class="aviso {% if total_diferencias %}ambar{% else %}verde{% endif %}">
+    Cruce con el stock de ICON del <strong>{{ datos.fecha_stock|date:"d/m/Y" }}</strong>: {{ total_diferencias }} de {{ total }} productos no cuadran aun restando las bonificaciones entregadas.
+    Revísalos con las facturas físicas y corrige en ICON.
+  </div>
+{% else %}
+  <div class="aviso ambar">No hay stock de ICON cargado dentro de este mes para la bodega {{ bodega.nombre_corto }}; se muestran los movimientos sin cruce.</div>
+{% endif %}
+
+<div class="tabla-ancha" data-tabla="resumen-mensual">
+<table class="striped">
+  <thead><tr><th>Producto</th><th class="num">Saldo inicial</th><th class="num">Compras</th><th class="num">Ventas</th><th class="num">Devoluciones</th><th class="num">Egresos</th><th class="num">Traslados (+/−)</th><th class="num">Bonificación entregada</th><th class="num">Saldo final real</th><th class="num">Stock ICON</th><th class="num">Diferencia sin bonif.</th><th class="num">Diferencia con bonif.</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+    <tr>
+      <td><a href="{% url 'inventario:kardex' %}?producto={{ f.p.pk }}&bodega={{ bodega.codigo }}">{{ f.p.codigo }} {{ f.p.nombre }}</a></td>
+      <td class="num">{{ f.inicial|floatformat:"0g"|default:"—" }}</td>
+      <td class="num">{{ f.compra|floatformat:"0g" }}</td>
+      <td class="num">{{ f.venta|floatformat:"0g" }}</td>
+      <td class="num">{{ f.devolucion|floatformat:"0g" }}</td>
+      <td class="num">{{ f.egreso|floatformat:"0g" }}</td>
+      <td class="num">+{{ f.traslado_entra|floatformat:"0g" }} / −{{ f.traslado_sale|floatformat:"0g" }}</td>
+      <td class="num">{{ f.bonificacion|floatformat:"0g" }}</td>
+      <td class="num"><strong>{{ f.saldo_final_real|floatformat:"0g" }}</strong></td>
+      <td class="num">{{ f.stock_icon|floatformat:"0g"|default:"—" }}</td>
+      <td class="num">{{ f.dif_sin_bonif|floatformat:"0g"|default:"—" }}</td>
+      <td class="num"><strong>{{ f.dif_con_bonif|floatformat:"0g"|default:"—" }}</strong></td>
+      <td>{% if f.sin_movimientos %}<span class="estado ambar">Sin movimientos</span>{% elif f.cuadra is None %}—{% elif f.cuadra %}<span class="estado verde">{% if f.explica_bonif %}Cuadra por bonificación{% else %}Cuadra{% endif %}</span>{% else %}<span class="estado rojo">No cuadra</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="13">{% if solo == "diferencias" %}Todos los productos cuadran.{% else %}Sin datos para este mes.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="ayuda">Diferencia = stock de ICON − saldo calculado al día del stock. Negativa: hay menos en el stock de lo que dicen los movimientos (por ejemplo, bonificaciones no registradas en ICON).</p>
+{% endblock %}

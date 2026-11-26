@@ -9,7 +9,6 @@
 
 import hashlib
 from datetime import timedelta
-from decimal import Decimal
 
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -17,10 +16,10 @@ from django.utils import timezone
 
 from apps.auditoria.models import Accion
 from apps.auditoria.servicios import registrar
-from apps.catalogo.servicios import actualizar_productos_desde_stock
-from apps.inventario.models import Bodega, StockFila
 
 from . import lectura
+from .lectores import bonificaciones as lector_bonif
+from .lectores import movimientos as lector_movimientos
 from .lectores import stock as lector_stock
 from .models import Carga, EstadoCarga
 from .periodo import avisos_periodo, fecha_desde_nombre
@@ -33,7 +32,7 @@ class ErrorCarga(Exception):
         self.tipo = tipo
 
 
-LECTORES = {"stock": lector_stock}
+LECTORES = {"stock": lector_stock, "movimientos": lector_movimientos, "bonif_entregadas": lector_bonif}
 MAX_EJEMPLOS = 300
 
 
@@ -94,7 +93,10 @@ def analizar(carga: Carga):
     errores, desconocidas = lectura.revisar_columnas(tipo, tabla, fila, mapa)
     if errores:
         raise ErrorCarga("Al archivo le faltan columnas obligatorias.", columnas=errores, tipo=tipo)
-    analisis = LECTORES[carga.tipo].analizar(tabla, fila, mapa, carga.nombre_archivo)
+    lector = LECTORES[carga.tipo]
+    if hasattr(lector, "preparar_mapa"):
+        mapa = lector.preparar_mapa(tabla, fila, mapa)
+    analisis = lector.analizar(tabla, fila, mapa, carga.nombre_archivo)
     if desconocidas:
         analisis.avisos.append("Columnas nuevas que el sistema no usa (se cargó igual): " + ", ".join(desconocidas))
     cortado = lectura.aviso_archivo_cortado(analisis.filas_leidas)
@@ -103,91 +105,41 @@ def analizar(carga: Carga):
     return analisis
 
 
-def _cargas_del_periodo(tipo, fecha):
-    return Carga.objects.filter(tipo=tipo, estado=EstadoCarga.VIGENTE, periodo_desde=fecha).select_related("usuario")
-
-
-def vista_previa(carga: Carga, analisis, fecha):
+def vista_previa(carga: Carga, analisis, desde, hasta=None):
     """Arma lo que se muestra antes de confirmar."""
-    from apps.catalogo.models import Producto
-
-    codigos = {f["codigo"] for f in analisis.filas}
-    existentes = dict(Producto.objects.filter(codigo__in=codigos).values_list("codigo", "nombre"))
-    nuevos = {}
-    cambios_nombre = []
-    for f in analisis.filas:
-        if f["codigo"] not in existentes:
-            nuevos.setdefault(f["codigo"], f["nombre"])
-        elif existentes[f["codigo"]] != f["nombre"]:
-            cambios_nombre.append({"codigo": f["codigo"], "antes": existentes[f["codigo"]], "despues": f["nombre"]})
-            existentes[f["codigo"]] = f["nombre"]
-
-    anteriores = list(_cargas_del_periodo(carga.tipo, fecha)) if fecha else []
-    previos = {}
-    if anteriores:
-        for fila in StockFila.objects.filter(carga__in=anteriores).select_related("bodega", "producto"):
-            previos[(fila.bodega.codigo, fila.producto.codigo)] = fila.unidades
-    reemplazos, nuevas = [], 0
-    for f in analisis.filas:
-        llave = (f["bodega"], f["codigo"])
-        if llave in previos:
-            antes, despues = previos.pop(llave), Decimal(f["unidades"])
-            reemplazos.append({"codigo": f["codigo"], "nombre": f["nombre"], "bodega": f["bodega"],
-                               "antes": antes, "despues": despues, "cambia": antes != despues})
-        else:
-            nuevas += 1
-    return {
-        "anteriores": anteriores,
-        "nuevas": nuevas,
-        "reemplazadas": len(reemplazos),
-        "reemplazos_con_cambio": [r for r in reemplazos if r["cambia"]][:MAX_EJEMPLOS],
-        "cantidad_con_cambio": sum(1 for r in reemplazos if r["cambia"]),
-        "dejan_de_estar": len(previos),
-        "productos_nuevos": sorted(nuevos.items())[:MAX_EJEMPLOS],
-        "cantidad_productos_nuevos": len(nuevos),
-        "cambios_nombre": cambios_nombre[:MAX_EJEMPLOS],
+    hasta = hasta or desde
+    previa = LECTORES[carga.tipo].vista_previa(carga, analisis, desde, hasta)
+    previa.update({
         "rechazadas": analisis.rechazadas[:MAX_EJEMPLOS],
         "cantidad_rechazadas": len(analisis.rechazadas),
-        "avisos": analisis.avisos + avisos_periodo(fecha, fecha, fecha_desde_nombre(carga.nombre_archivo)),
+        "avisos": analisis.avisos + avisos_periodo(desde, hasta, fecha_desde_nombre(carga.nombre_archivo)
+                                                   if analisis.periodo_editable else None),
         "validas": len(analisis.filas),
         "leidas": analisis.filas_leidas,
-    }
+    })
+    return previa
 
 
 @transaction.atomic
-def confirmar(carga_id: int, usuario, fecha):
+def confirmar(carga_id: int, usuario, desde, hasta=None):
     """Guarda la carga. Si ya estaba confirmada (doble clic), no hace nada."""
     carga = Carga.objects.select_for_update().get(pk=carga_id)
     if carga.estado != EstadoCarga.BORRADOR:
         return carga, False
-    if fecha is None:
-        raise ErrorCarga("Elige la fecha de los datos antes de guardar.")
     analisis = analizar(carga)
+    if not analisis.periodo_editable:
+        desde, hasta = analisis.periodo_desde, analisis.periodo_hasta
+    if desde is None:
+        raise ErrorCarga("Elige la fecha de los datos antes de guardar.")
+    hasta = hasta or desde
     if not analisis.filas:
         raise ErrorCarga("No hay ninguna fila válida para guardar.")
-    previa = vista_previa(carga, analisis, fecha)
-
-    anteriores = previa["anteriores"]
-    for anterior in anteriores:
-        anterior.estado = EstadoCarga.REEMPLAZADA
-        anterior.save(update_fields=["estado"])
-
-    productos, resumen = actualizar_productos_desde_stock(analisis.filas, carga)
-    bodegas = {b.codigo: b for b in Bodega.objects.all()}
-    StockFila.objects.bulk_create([
-        StockFila(
-            carga=carga, fecha=fecha, bodega=bodegas[f["bodega"]], producto=productos[f["codigo"]],
-            unidades=Decimal(f["unidades"]),
-            valor=Decimal(f["valor"]) if f["valor"] is not None else None,
-            peso_kg=Decimal(f["peso_kg"]) if f["peso_kg"] is not None else None,
-            fila_excel=f["fila"],
-        )
-        for f in analisis.filas
-    ], batch_size=500)
+    previa = vista_previa(carga, analisis, desde, hasta)
+    anteriores, resumen = LECTORES[carga.tipo].aplicar(carga, analisis, desde, hasta, previa)
 
     carga.estado = EstadoCarga.VIGENTE
     carga.confirmada = timezone.now()
-    carga.periodo_desde = carga.periodo_hasta = fecha
+    carga.periodo_desde, carga.periodo_hasta = desde, hasta
     carga.periodo_origen = analisis.periodo_origen if not analisis.periodo_obligatorio else "Elegida al subir"
     carga.filas_leidas = analisis.filas_leidas
     carga.filas_nuevas = previa["nuevas"]
@@ -199,9 +151,7 @@ def confirmar(carga_id: int, usuario, fecha):
         "rechazadas": previa["rechazadas"],
         "cambios_nombre": previa["cambios_nombre"],
         "productos_nuevos": previa["productos_nuevos"],
-        "reemplazos_con_cambio": [
-            {**r, "antes": str(r["antes"]), "despues": str(r["despues"])} for r in previa["reemplazos_con_cambio"]
-        ],
+        "reemplazos_con_cambio": previa["reemplazos_con_cambio"],
         "cambios_productos": resumen,
     }
     carga.save()

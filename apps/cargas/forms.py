@@ -11,7 +11,7 @@ class SubirArchivoForm(forms.Form):
     archivo = forms.FileField(
         label="Archivo de Excel",
         widget=forms.ClearableFileInput(attrs={"accept": ",".join(EXTENSIONES)}),
-        help_text="Stock consolidado de ICON (.xlsx o .xls). El sistema reconoce el tipo por sus columnas.",
+        help_text="Excel de ICON o de Molitalia (.xlsx o .xls). El sistema reconoce el tipo por sus columnas.",
     )
 
     def clean_archivo(self):

@@ -57,6 +57,53 @@ STOCK = TipoArchivo(
     ignorar=("und x display",),
 )
 
+MOVIMIENTOS = TipoArchivo(
+    clave="movimientos",
+    nombre="Movimientos de inventario",
+    origen="ICON",
+    periodo="rango",
+    entrega=3,
+    roles=(Rol.ADMINISTRADOR, Rol.OPERACIONES),
+    columnas=(
+        Columna("codigo", "Código", ("Producto", "Cod Producto")),
+        Columna("nombre", "Producto", ("Nombre", "Nombre producto")),
+        Columna("documento", "Documento", ("Nº Documento", "N° Documento", "No Documento", "Documento")),
+        Columna("bodega", "Código de bodega", ("Bodega",)),
+        Columna("nombre_bodega", "Bodega", ("Nombre Bodega",), obligatoria=False),
+        Columna("fecha", "Fecha", ("Fecha",)),
+        Columna("ingresos", "Ingresos", ("Ingresos",)),
+        Columna("egresos", "Egresos", ("Egresos",)),
+        Columna("traslados", "Traslados", ("Translados", "Traslados")),
+        Columna("salidas", "Salidas (venta)", ("Salidas",)),
+        Columna("devolucion", "Devolución", ("Devolucion", "Devolución")),
+    ),
+    ignorar=("tipo detalle",),
+)
+
+BONIF_ENTREGADAS = TipoArchivo(
+    clave="bonif_entregadas",
+    nombre="Informe de bonificaciones entregadas",
+    origen="Molitalia (lo recibe Ana)",
+    periodo="rango",
+    entrega=3,
+    roles=(Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS),
+    columnas=(
+        Columna("codigo", "Código", ("Cod Producto", "Codigo Producto")),
+        Columna("nombre", "Producto", ("Producto",)),
+        Columna("bodega", "Bodega", ("Bodega",)),
+        Columna("fecha", "Fecha", ("Fecha",)),
+        Columna("factura", "Factura", ("Factura",)),
+        Columna("mecanica", "Mecánica (DTS)", ("Descripcion DTS", "Descripción DTS", "Mecanica")),
+        Columna("unidades", "Unidades regaladas", ("Unidades",)),
+        Columna("ruta", "Ruta", ("No. Ruta", "Ruta"), obligatoria=False),
+        Columna("vendedor", "Vendedor", ("Usuario", "Vendedor"), obligatoria=False),
+        Columna("cliente_codigo", "Código de cliente", ("Cod Cliente",), obligatoria=False),
+        Columna("cliente", "Cliente", ("Cliente",), obligatoria=False),
+    ),
+    ignorar=("distribuidor", "codigo dts", "movimiento", "precio unitario", "igv", "monto total",
+             "monto total igv"),
+)
+
 # Se reconocen para avisar que llegan en una entrega posterior.
 VENTAS = TipoArchivo(
     clave="ventas",
@@ -92,7 +139,7 @@ MALLA = TipoArchivo(
     ),
 )
 
-TIPOS = {t.clave: t for t in (STOCK, VENTAS, MALLA)}
+TIPOS = {t.clave: t for t in (STOCK, MOVIMIENTOS, BONIF_ENTREGADAS, VENTAS, MALLA)}
 
 
 def opciones_para(usuario):

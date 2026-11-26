@@ -52,3 +52,73 @@ class StockFila(models.Model):
         if self.valor and self.unidades:
             return self.valor / self.unidades
         return None
+
+
+class TipoMovimiento(models.TextChoices):
+    SALDO_INICIAL = "saldo_inicial", "Saldo inicial"
+    COMPRA = "compra", "Compra"
+    VENTA = "venta", "Venta"
+    DEVOLUCION = "devolucion", "Devolución"
+    EGRESO = "egreso", "Egreso (ajuste o merma)"
+    TRASLADO = "traslado", "Traslado"
+
+
+class VigentesPorRangoQuerySet(models.QuerySet):
+    def vigentes(self):
+        """Filas de cargas vigentes que ninguna carga vigente posterior reemplazó
+        (si la carga que reemplazó se anula, estas filas vuelven a contar solas)."""
+        return self.filter(carga__estado="vigente").exclude(reemplazada_por__estado="vigente")
+
+
+class MovimientoFila(models.Model):
+    """Una fila del reporte de movimientos de inventario de ICON, ya clasificada (RF-16).
+    El reporte no tiene una llave fiable por fila (las compras traen documento «0»),
+    así que una carga nueva reemplaza completo el rango de fechas y bodegas que cubre."""
+
+    carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, related_name="filas_movimiento")
+    reemplazada_por = models.ForeignKey("cargas.Carga", null=True, blank=True, on_delete=models.PROTECT,
+                                        related_name="movimientos_reemplazados")
+    producto = models.ForeignKey("catalogo.Producto", on_delete=models.PROTECT, related_name="movimientos")
+    bodega = models.ForeignKey(Bodega, on_delete=models.PROTECT)
+    fecha = models.DateField()
+    documento = models.CharField(max_length=40, blank=True)
+    tipo = models.CharField(max_length=15, choices=TipoMovimiento.choices)
+    detalle_icon = models.CharField("tipo en ICON", max_length=40, blank=True)
+    entrada = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    salida = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    saldo_icon = models.DecimalField(max_digits=14, decimal_places=2, null=True)
+    fila_excel = models.PositiveIntegerField()
+
+    objects = VigentesPorRangoQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "movimiento"
+        verbose_name_plural = "movimientos"
+        indexes = [models.Index(fields=["producto", "bodega", "fecha"]), models.Index(fields=["fecha", "bodega"])]
+
+
+class BonificacionEntregada(models.Model):
+    """Lo que realmente se regaló, factura por factura, según el informe que Molitalia
+    le manda a Ana. No sale de ICON: por eso se suma al kardex como columna aparte."""
+
+    carga = models.ForeignKey("cargas.Carga", on_delete=models.PROTECT, related_name="filas_bonificacion")
+    reemplazada_por = models.ForeignKey("cargas.Carga", null=True, blank=True, on_delete=models.PROTECT,
+                                        related_name="bonificaciones_reemplazadas")
+    producto = models.ForeignKey("catalogo.Producto", on_delete=models.PROTECT, related_name="bonificaciones")
+    bodega = models.ForeignKey(Bodega, on_delete=models.PROTECT)
+    fecha = models.DateField()
+    factura = models.CharField(max_length=40)
+    mecanica = models.CharField("mecánica (DTS)", max_length=20, db_index=True)
+    ruta = models.CharField(max_length=40, blank=True)
+    vendedor = models.CharField(max_length=120, blank=True)
+    cliente_codigo = models.CharField(max_length=40, blank=True)
+    cliente = models.CharField(max_length=200, blank=True)
+    unidades = models.DecimalField(max_digits=14, decimal_places=2)
+    fila_excel = models.PositiveIntegerField()
+
+    objects = VigentesPorRangoQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "bonificación entregada"
+        verbose_name_plural = "bonificaciones entregadas"
+        indexes = [models.Index(fields=["producto", "bodega", "fecha"])]

@@ -4,6 +4,9 @@
 {% block contenido %}
 <p><strong>Archivo:</strong> {{ carga.nombre_archivo }} · <small class="ayuda">Huella {{ carga.huella|slice:":12" }}…</small></p>
 
+{% if not form %}
+<p><strong>Periodo de los datos:</strong> {{ fecha|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} <small class="ayuda">({{ analisis.periodo_origen }})</small></p>
+{% else %}
 <form method="get" class="filtros">
   <label>{{ form.fecha.label }}
     {{ form.fecha }}
@@ -12,14 +15,20 @@
   </label>
   <div class="acciones"><button type="submit" class="secondary">Actualizar vista previa</button></div>
 </form>
+{% endif %}
 
 {% if not fecha %}
   <div class="aviso ambar"><strong>El archivo no trae la fecha.</strong> Elige el día al que corresponde el stock y pulsa «Actualizar vista previa». No se puede guardar sin fecha.</div>
 {% else %}
   {% for a in previa.avisos %}<div class="aviso ambar">{{ a }}</div>{% endfor %}
+  {% if previa.texto_reemplazo and previa.reemplazadas %}
+    <div class="aviso ambar">Esto <strong>reemplaza {{ previa.reemplazadas }} filas</strong> ya cargadas del {{ fecha|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} en las bodegas {{ previa.bodegas|join:", " }}
+      ({% for a in previa.anteriores %}carga {{ a.pk }} subida el {{ a.confirmada|date:"d/m/Y" }} por {{ a.usuario.nombre_visible }}{% if not forloop.last %}; {% endif %}{% endfor %}). Así los traslapes no se repiten.</div>
+  {% elif not previa.texto_reemplazo %}
   {% for anterior in previa.anteriores %}
     <div class="aviso ambar">Esto <strong>reemplaza</strong> lo subido el {{ anterior.confirmada|date:"d/m/Y H:i" }} por {{ anterior.usuario.nombre_visible }} (carga {{ anterior.pk }}) para el {{ fecha|date:"d/m/Y" }}. Nunca se suman dos veces.</div>
   {% endfor %}
+  {% endif %}
 
   <div class="tarjetas">
     <article><header>Filas leídas</header><h2>{{ previa.leidas }}</h2></article>
@@ -69,7 +78,7 @@
   <form method="post" style="margin-top:1.5rem">
     {% csrf_token %}
     <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
-    <button type="submit" {% if not previa.validas %}disabled{% endif %}>Confirmar y guardar {{ previa.validas }} filas del {{ fecha|date:"d/m/Y" }}</button>
+    <button type="submit" {% if not previa.validas %}disabled{% endif %}>Confirmar y guardar {{ previa.validas }} filas {% if hasta and hasta != fecha %}del {{ fecha|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% else %}del {{ fecha|date:"d/m/Y" }}{% endif %}</button>
   </form>
 {% endif %}
 <form method="post" action="{% url 'cargas:descartar' carga.pk %}">

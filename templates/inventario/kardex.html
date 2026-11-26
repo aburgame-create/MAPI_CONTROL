@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Kardex{% endblock %}
+{% block encabezado %}{% abbr "Kardex" %}{% if producto %}: {{ producto.codigo }} {{ producto.nombre }}{% endif %}{% endblock %}
+{% block acciones %}{% if datos %}<a href="?{{ consulta }}&exportar=excel" role="button" class="outline">Exportar a Excel</a>{% endif %}{% endblock %}
+{% block contenido %}
+<form method="get" class="filtros">
+  {% if producto %}<input type="hidden" name="producto" value="{{ producto.pk }}">{% endif %}
+  <label>Producto <input type="search" name="q" value="{{ q|default:producto.codigo|default:'' }}" placeholder="Código o nombre"></label>
+  <label>Bodega <select name="bodega">{% for b in bodegas %}<option value="{{ b.codigo }}" {% if b == bodega %}selected{% endif %}>{{ b.codigo }} {{ b.nombre_corto }}</option>{% endfor %}</select></label>
+  <label>Desde <input type="date" name="desde" value="{{ desde }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta }}"></label>
+  <div class="acciones"><button type="submit" class="secondary">Ver kardex</button></div>
+</form>
+
+{% if candidatos and not producto %}
+  <p>Elige el producto:</p>
+  <ul>{% for c in candidatos %}<li><a href="?producto={{ c.pk }}&bodega={{ bodega.codigo }}&desde={{ desde }}&hasta={{ hasta }}">{{ c.codigo }} {{ c.nombre }}</a></li>{% endfor %}</ul>
+{% elif q and not producto %}
+  <div class="aviso ambar">No encontré productos con «{{ q }}».</div>
+{% endif %}
+
+{% if datos %}
+  <p class="ayuda">«Saldo ICON» sigue el reporte de movimientos de ICON. «Saldo real» además resta las bonificaciones entregadas, que ICON no registra; es el que debería coincidir con el stock.</p>
+  {% if datos.inicial %}<p>Saldo al inicio del rango: ICON {{ datos.inicial.0|floatformat:"0g" }} · real {{ datos.inicial.1|floatformat:"0g" }}</p>{% endif %}
+  <div class="tabla-ancha" data-tabla="kardex">
+  <table class="striped">
+    <thead><tr><th>Fecha</th><th>Documento</th><th>Tipo</th><th class="num">Entrada</th><th class="num">Salida</th><th class="num">Bonificación entregada</th><th class="num">Saldo ICON</th><th class="num">Saldo real {% abbr "UN" %}</th><th class="num">{% abbr "CAJ" %}</th><th class="num">{% abbr "PIC" %}</th><th>Nota</th><th>Carga</th></tr></thead>
+    <tbody>
+    {% for f in datos.filas %}
+      <tr>
+        <td>{{ f.fecha|date:"d/m/Y" }}</td>
+        <td>{{ f.documento }}</td>
+        <td>{{ f.tipo_texto }}</td>
+        <td class="num">{% if f.entrada %}{{ f.entrada|floatformat:"0g" }}{% endif %}</td>
+        <td class="num">{% if f.salida %}{{ f.salida|floatformat:"0g" }}{% endif %}</td>
+        <td class="num">{% if f.bonificacion %}{{ f.bonificacion|floatformat:"0g" }}{% endif %}</td>
+        <td class="num">{{ f.saldo_icon|floatformat:"0g" }}</td>
+        <td class="num"><strong>{{ f.saldo_real|floatformat:"0g" }}</strong></td>
+        <td class="num">{% if f.desglose %}{{ f.desglose.0|floatformat:"0g" }}{% endif %}</td>
+        <td class="num">{% if f.desglose %}{{ f.desglose.1|floatformat:"0g" }}{% endif %}</td>
+        <td>{% if f.nota %}<span class="estado ambar">{{ f.nota }}</span>{% endif %}</td>
+        <td><a href="{% url 'cargas:detalle' f.carga_id %}">N.º {{ f.carga_id }}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="12">No hay movimientos de este producto en esta bodega. Sube el reporte de movimientos de ICON en «Subir archivo».</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if datos.filas %}<p><strong>Saldo final:</strong> ICON {{ datos.saldo_icon|floatformat:"0g" }} · real {{ datos.saldo_real|floatformat:"0g" }} {% abbr "UN" %}. <a href="{% url 'productos:detalle' producto.pk %}">Ver stock de ICON en la ficha</a></p>{% endif %}
+{% endif %}
+{% endblock %}

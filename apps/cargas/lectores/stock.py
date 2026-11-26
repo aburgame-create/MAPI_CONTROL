@@ -14,14 +14,8 @@ from apps.core.texto import a_decimal, codigo_limpio, factor_desde_nombre, peso_
 from apps.inventario.models import Bodega
 
 from ..periodo import fecha_desde_nombre
-from .base import Analisis
-
-
-def _texto(v):
-    if v is None:
-        return ""
-    s = str(v).strip()
-    return "" if s.lower() == "nan" else s
+from .base import Analisis, productos_nuevos_y_cambios
+from .base import texto as _texto
 
 
 def analizar(tabla, fila_encabezado, mapa, nombre_archivo) -> Analisis:
@@ -74,7 +68,7 @@ def analizar(tabla, fila_encabezado, mapa, nombre_archivo) -> Analisis:
         vistos.add(llave)
         marca = _texto(celda("marca_icon"))
         res.filas.append({
-            "fila": fila_excel, "codigo": codigo, "nombre": nombre, "marca_icon": marca,
+            "fila": fila_excel, "codigo": codigo, "nombre": nombre, "marca_icon": marca, "actualiza_nombre": True,
             "bodega": cod_bodega, "unidades": str(unidades),
             "cajas": str(cajas) if cajas is not None else None,
             "picos": str(picos) if picos is not None else None,
@@ -125,3 +119,64 @@ def agrupar_por_producto(filas):
 
 def sugerencias_desde_nombre(nombre):
     return factor_desde_nombre(nombre), peso_desde_nombre(nombre)
+
+
+MAX_EJEMPLOS = 300
+
+
+def vista_previa(carga, analisis, desde, hasta):
+    from apps.inventario.models import StockFila
+
+    from ..models import Carga, EstadoCarga
+
+    nuevos, cambios_nombre = productos_nuevos_y_cambios(analisis.filas)
+    anteriores = list(Carga.objects.filter(tipo=carga.tipo, estado=EstadoCarga.VIGENTE, periodo_desde=desde)
+                      .select_related("usuario"))
+    previos = {}
+    for fila in StockFila.objects.filter(carga__in=anteriores).select_related("bodega", "producto"):
+        previos[(fila.bodega.codigo, fila.producto.codigo)] = fila.unidades
+    reemplazos, nuevas = [], 0
+    for f in analisis.filas:
+        llave = (f["bodega"], f["codigo"])
+        if llave in previos:
+            antes, despues = previos.pop(llave), Decimal(f["unidades"])
+            if antes != despues:
+                reemplazos.append({"codigo": f["codigo"], "nombre": f["nombre"], "bodega": f["bodega"],
+                                   "antes": str(antes), "despues": str(despues)})
+        else:
+            nuevas += 1
+    return {
+        "anteriores": anteriores,
+        "nuevas": nuevas,
+        "reemplazadas": len(analisis.filas) - nuevas,
+        "reemplazos_con_cambio": reemplazos[:MAX_EJEMPLOS],
+        "cantidad_con_cambio": len(reemplazos),
+        "productos_nuevos": nuevos[:MAX_EJEMPLOS],
+        "cantidad_productos_nuevos": len(nuevos),
+        "cambios_nombre": cambios_nombre[:MAX_EJEMPLOS],
+    }
+
+
+def aplicar(carga, analisis, desde, hasta, previa):
+    """Guarda el stock. Las cargas anteriores de la misma fecha quedan reemplazadas."""
+    from apps.catalogo.servicios import actualizar_productos_desde_stock
+    from apps.inventario.models import Bodega, StockFila
+
+    from ..models import EstadoCarga
+
+    for anterior in previa["anteriores"]:
+        anterior.estado = EstadoCarga.REEMPLAZADA
+        anterior.save(update_fields=["estado"])
+    productos, resumen = actualizar_productos_desde_stock(analisis.filas, carga)
+    bodegas = {b.codigo: b for b in Bodega.objects.all()}
+    StockFila.objects.bulk_create([
+        StockFila(
+            carga=carga, fecha=desde, bodega=bodegas[f["bodega"]], producto=productos[f["codigo"]],
+            unidades=Decimal(f["unidades"]),
+            valor=Decimal(f["valor"]) if f["valor"] is not None else None,
+            peso_kg=Decimal(f["peso_kg"]) if f["peso_kg"] is not None else None,
+            fila_excel=f["fila"],
+        )
+        for f in analisis.filas
+    ], batch_size=500)
+    return previa["anteriores"], resumen

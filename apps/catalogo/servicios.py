@@ -137,9 +137,13 @@ def stock_actual():
 
 
 def sugeridos_inactivos(limite=Decimal("1")):
-    """RF-14: productos con stock total de 1 unidad o menos en el último stock.
-    (Desde la entrega 3 se agrega la condición «sin movimiento en 90 días».)"""
-    from apps.inventario.models import StockFila
+    """RF-14: productos con stock total de 1 unidad o menos en el último stock y sin
+    ventas, compras ni devoluciones en los últimos N días (Configuración; 90 por defecto),
+    contados hasta el último movimiento cargado."""
+    from datetime import timedelta
+
+    from apps.core.models import Configuracion
+    from apps.inventario.models import MovimientoFila, StockFila, TipoMovimiento
 
     ultima = StockFila.objects.vigentes().aggregate(f=Max("fecha"))["f"]
     activos = Producto.objects.filter(inactivo_mapi=False)
@@ -148,4 +152,35 @@ def sugeridos_inactivos(limite=Decimal("1")):
     totales = (StockFila.objects.vigentes().filter(fecha=ultima).values("producto_id")
                .annotate(total=Sum("unidades")).filter(total__lte=limite).values_list("producto_id", flat=True))
     con_stock = StockFila.objects.vigentes().filter(fecha=ultima).values_list("producto_id", flat=True)
-    return activos.filter(pk__in=list(totales)) | activos.exclude(pk__in=list(con_stock))
+    candidatos = set(totales) | set(activos.exclude(pk__in=list(con_stock)).values_list("pk", flat=True))
+    movs = MovimientoFila.objects.vigentes()
+    ultimo_mov = movs.aggregate(f=Max("fecha"))["f"]
+    if ultimo_mov is not None:
+        dias = Configuracion.actual().dias_sugerir_inactivo
+        con_movimiento = set(movs.filter(
+            fecha__gt=ultimo_mov - timedelta(days=dias), producto_id__in=candidatos,
+        ).exclude(tipo=TipoMovimiento.SALDO_INICIAL).exclude(entrada=0, salida=0)
+            .values_list("producto_id", flat=True))
+        candidatos -= con_movimiento
+    return activos.filter(pk__in=candidatos)
+
+
+def asegurar_productos(nombres_por_codigo: dict, carga):
+    """Crea los productos que aparecen en movimientos o bonificaciones y todavía no
+    existen (con factor y peso leídos del nombre, por revisar). Devuelve {código: Producto}."""
+    existentes = {p.codigo: p for p in Producto.objects.filter(codigo__in=list(nombres_por_codigo))}
+    marcas = list(Marca.objects.all())
+    for codigo, nombre in nombres_por_codigo.items():
+        if codigo in existentes:
+            continue
+        factor = factor_desde_nombre(nombre)
+        peso = peso_desde_nombre(nombre)
+        p = Producto(codigo=codigo, nombre=nombre, creado_en_carga=carga,
+                     factor_caja=factor, factor_origen=OrigenDato.NOMBRE if factor else "", factor_revisar=True,
+                     peso_unitario_kg=peso, peso_origen=OrigenDato.NOMBRE if peso else "")
+        sugerida = next((m for m in marcas if m.nombre == sugerir_marca(nombre, marcas)), None)
+        if sugerida:
+            p.marca, p.marca_origen = sugerida, OrigenDato.NOMBRE
+        p.save()
+        existentes[codigo] = p
+    return existentes

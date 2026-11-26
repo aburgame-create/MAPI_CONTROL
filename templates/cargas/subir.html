@@ -32,7 +32,7 @@
   <thead><tr><th>Archivo</th><th>De dónde</th><th>Si se vuelve a subir</th></tr></thead>
   <tbody>
   {% for t in tipos %}
-    <tr><td>{{ t.nombre }}</td><td>{{ t.origen }}</td><td>{% if t.periodo == "dia" %}Reemplaza el stock de esa fecha{% else %}Reemplaza ese periodo{% endif %}</td></tr>
+    <tr><td>{{ t.nombre }}</td><td>{{ t.origen }}</td><td>{% if t.periodo == "dia" %}Reemplaza el stock de esa fecha{% elif t.periodo == "rango" %}Reemplaza el rango de fechas y bodegas que cubre{% else %}Reemplaza ese mes{% endif %}</td></tr>
   {% empty %}
     <tr><td colspan="3">Tu rol todavía no tiene archivos para subir en esta entrega.</td></tr>
   {% endfor %}

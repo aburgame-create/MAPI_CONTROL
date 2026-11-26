@@ -13,7 +13,7 @@ se abre desde el navegador de las demás PCs de la red.
 |---|---|---|
 | 1. Base | Login con bloqueo, usuarios y roles, auditoría, respaldo diario, configuración, glosario | ✅ Lista para probar |
 | 2. Productos | Subir archivo, stock, catálogo, marcas, pesos, cajas + picos | ✅ Lista para probar |
-| 3. Kardex | Movimientos e informe de bonificaciones | Pendiente |
+| 3. Kardex | Movimientos e informe de bonificaciones | ✅ Lista para probar |
 | 4. Peso vendido | Ventas del mes y Excel para Ana | Pendiente |
 | 5. Precios | Listas Molitalia, variación, IGV | Pendiente |
 | 6. Bonificaciones | Malla y cruce con lo entregado | Pendiente |
@@ -91,6 +91,22 @@ carpeta del código, `instalar.bat` lo mueve solo a la carpeta de datos.
 - **Marcas**: cada marca de ICON se asocia una vez a su marca general (con sugerencia automática) y los productos la heredan.
 - **Inactivos sugeridos**: productos con 1 unidad o menos en el último stock (desde la entrega 3 también se exigirá
   «sin movimiento en 90 días»).
+
+## Qué trae la entrega 3
+
+- **Movimientos de inventario de ICON** (la página HTML con extensión .xls): cada fila se clasifica en saldo inicial,
+  compra, venta, devolución, egreso (ajuste o merma) o traslado. Las filas de subtotal se ignoran. Como el reporte no
+  tiene una llave fiable por fila (las compras traen documento «0»), una carga nueva **reemplaza el rango de fechas y
+  bodegas** que cubre: los traslapes nunca se duplican. Si se anula, lo anterior vuelve a contar solo.
+- **Informe de bonificaciones entregadas** (lo que Molitalia le manda a Ana): factura por factura, con su mecánica DTS.
+  Lo puede subir el rol Ventas y peso. Periodo tomado de «FECHA INICIAL / FECHA FINAL».
+- **Kardex** por producto y bodega: fecha, documento, tipo, entrada, salida, bonificación entregada, saldo según ICON y
+  saldo real (restando las bonificaciones), con cajas y picos, filtro de fechas y exportación a Excel. Si el saldo no
+  coincide con el que trae ICON en el reporte, se marca.
+- **Resumen mensual** por producto: saldo inicial, compras, ventas, devoluciones, egresos, traslados, bonificaciones y
+  saldo final, **cruzado con el stock de ICON** del último día del mes que tenga stock cargado. Muestra la diferencia sin y
+  con bonificaciones, y por defecto solo los productos que no cuadran.
+- **Inactivos sugeridos** ahora exige también «sin movimiento en 90 días» (configurable).
 
 ## Restaurar un respaldo
 
