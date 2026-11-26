@@ -7,6 +7,7 @@ SOLO_ADMIN = (Rol.ADMINISTRADOR,)
 MENU = [
     ("Principal", [
         ("Inicio", "core:inicio", TODOS, None),
+        ("Indicadores", "tablero:indicadores", TODOS, None),
     ]),
     ("Consultas", [
         ("Productos", "productos:lista", TODOS, None),

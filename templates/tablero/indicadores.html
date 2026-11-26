@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Indicadores{% endblock %}
+{% block encabezado %}Indicadores por producto{% if mes %} · {{ mes|date:"F Y"|capfirst }}{% endif %}{% endblock %}
+{% block acciones %}{% if datos %}<a href="?{{ request.GET.urlencode }}&exportar=1" role="button" class="outline">Exportar a Excel</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% if not meses %}
+  <div class="aviso ambar">Todavía no hay movimientos ni ventas cargados. Sube los movimientos de ICON y el informe de ventas del mes.</div>
+{% else %}
+<form method="get" class="filtros">
+  <label>Mes <select name="mes">{% for m in meses %}<option value="{{ m|date:'Y-m' }}" {% if m == mes %}selected{% endif %}>{{ m|date:"F Y"|capfirst }}</option>{% endfor %}</select></label>
+  <label>Bodega <select name="bodega"><option value="">Todas</option>{% for b in bodegas %}<option value="{{ b.codigo }}" {% if f.bodega == b.codigo %}selected{% endif %}>{{ b.codigo }} {{ b.nombre }}</option>{% endfor %}</select></label>
+  <label>División <select name="division"><option value="">Todas</option>{% for d in divisiones %}<option {% if f.division == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+  <label>Familia <select name="familia"><option value="">Todas</option>{% for d in familias %}<option {% if f.familia == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+  <label>Marca <select name="marca"><option value="">Todas</option>{% for m in marcas %}<option value="{{ m.pk }}" {% if f.marca == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}</option>{% endfor %}</select></label>
+  <label>Buscar <input type="search" name="q" value="{{ f.q }}" placeholder="Código o nombre"></label>
+  <label>Mostrar <select name="solo">
+    <option value="">Todos</option>
+    <option value="sin_movimiento" {% if f.solo == "sin_movimiento" %}selected{% endif %}>Sin movimiento en {{ datos.config.dias_sin_movimiento }} días</option>
+    <option value="pocos_dias" {% if f.solo == "pocos_dias" %}selected{% endif %}>Menos de {{ datos.config.dias_pocos_inventario }} días de inventario</option>
+    <option value="devoluciones" {% if f.solo == "devoluciones" %}selected{% endif %}>Con devoluciones</option>
+  </select></label>
+  <label>Ordenar <select name="orden">{% for k, t in ordenes %}<option value="{{ k }}" {% if f.orden == k %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <div class="acciones"><button type="submit" class="secondary">Filtrar</button></div>
+</form>
+
+<p class="ayuda">
+  Stock al {{ datos.fecha_stock|date:"d/m/Y"|default:"—" }}. Movimientos del mes hasta el {{ datos.referencia|date:"d/m/Y" }}{% if datos.dias_mes %} ({{ datos.dias_mes }} días){% endif %}.
+  <strong>Venta diaria</strong> = ventas menos devoluciones del mes ÷ días. <strong>{% abbr "Días de inv." %}</strong> = stock ÷ venta diaria.
+  <strong>Rotación</strong> = ventas del mes ÷ stock. <strong>Margen</strong> = (precio vendido sin IGV − costo de ICON) ÷ precio vendido, solo si hay ventas del mes cargadas.
+  {{ total }} producto{{ total|pluralize }}{% if total > 1000 %}; se muestran los primeros 1,000 (la exportación trae todos){% endif %}.
+</p>
+
+<div class="tabla-ancha" data-tabla="indicadores"><table class="striped">
+  <thead><tr><th>Producto</th><th>División</th><th class="num">Stock {% abbr "CAJ" %}</th><th class="num">{% abbr "PIC" %}</th><th class="num">Total {% abbr "UN" %}</th>
+    <th class="num">Vendido UN</th><th class="num">Vendido S/</th><th class="num">Vendido {% abbr "KG" %}</th><th class="num">Devuelto</th>
+    <th class="num">Venta diaria</th><th class="num">{% abbr "Días de inv." %}</th><th class="num">Rotación</th><th class="num">Días sin mov.</th><th class="num">Margen</th></tr></thead>
+  <tbody>{% for x in filas %}
+    <tr><td><a href="{% url 'productos:detalle' x.p.pk %}">{{ x.p.codigo }} {{ x.p.nombre }}</a></td><td>{{ x.p.division }}</td>
+      <td class="num">{% if x.d %}{{ x.d.0|floatformat:"0g" }}{% endif %}</td><td class="num">{% if x.d %}{{ x.d.1|floatformat:"0g" }}{% endif %}</td>
+      <td class="num">{{ x.stock|floatformat:"0g" }}</td>
+      <td class="num">{{ x.vendido|floatformat:"0g" }}</td><td class="num">{{ x.importe|floatformat:"2g"|default:"" }}</td><td class="num">{{ x.kg|floatformat:"1g"|default:"" }}</td>
+      <td class="num">{% if x.devuelto %}{{ x.devuelto|floatformat:"0g" }}{% endif %}</td>
+      <td class="num">{{ x.diario|floatformat:"1g"|default:"" }}</td>
+      <td class="num">{% if x.dias_inventario is not None %}<span class="{% if x.pocos_dias %}estado rojo{% endif %}">{% if x.stock <= 0 %}agotado{% else %}{{ x.dias_inventario|floatformat:1 }}{% endif %}</span>{% endif %}</td>
+      <td class="num">{{ x.rotacion|floatformat:2|default:"" }}</td>
+      <td class="num">{% if x.dias_sin_mov is not None %}<span class="{% if x.sin_movimiento %}estado ambar{% endif %}">{{ x.dias_sin_mov }}</span>{% elif x.sin_movimiento %}<span class="estado ambar">sin movimiento</span>{% endif %}</td>
+      <td class="num">{% if x.margen is not None %}{{ x.margen|floatformat:1 }}%{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="14">Ningún producto con esos filtros.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

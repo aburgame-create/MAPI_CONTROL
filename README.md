@@ -17,7 +17,7 @@ se abre desde el navegador de las demás PCs de la red.
 | 4. Peso vendido | Ventas del mes y Excel para Ana | ✅ Lista para probar |
 | 5. Precios | Listas Molitalia, variación, IGV | ✅ Lista para probar |
 | 6. Bonificaciones | Malla y cruce con lo entregado | ✅ Lista para probar |
-| 7. Inicio | Discrepancias e indicadores | Pendiente |
+| 7. Inicio | Discrepancias e indicadores | ✅ Lista para probar |
 | 8. Cierre | Instalador como servicio, manual, capacitación | Pendiente |
 
 ## Probar en Windows (primera vez)
@@ -162,6 +162,23 @@ verificación hace falta la lista que regía en el mes de las ventas subidas.
 
 Prueba sugerida: Subir archivo → la malla del mes, los movimientos y el informe de bonificaciones **del mismo mes** →
 Consultas → Bonificaciones.
+
+## Qué trae la entrega 7
+
+- **Inicio** con seis bloques, cada uno con enlace a su detalle:
+  - **Discrepancias**: precios vendidos que no cuadran con la lista (y cuántos a pérdida), productos vendidos sin
+    precio en la lista del mes, productos sin peso, factores de empaque por revisar y productos cuyo kardex no cuadra
+    con el stock de ICON.
+  - **Estado de cargas**: la última carga de cada tipo y qué falta subir este mes.
+  - **Ventas del mes**: soles y kilos contra el mes anterior, los 5 productos y las divisiones que más venden
+    (solo Administrador, Operaciones y Ventas).
+  - **Bonificaciones**: mecánicas vigentes hoy y el resultado del cruce del último mes.
+  - **Precios**: cuántos subieron o bajaron y las 5 mayores variaciones.
+  - **Stock que preocupa**: productos sin movimiento en 60 días y con menos de 7 días de inventario (los días se
+    cambian en Configuración).
+- **Indicadores por producto** (menú Principal): stock en CAJ | PIC | UN, vendido en unidades, soles y kilos,
+  devoluciones, venta diaria, días de inventario, rotación, días sin movimiento y margen (si hay ventas del mes y
+  costo en el stock). Filtros por mes, bodega, división, familia y marca; varios órdenes; exportación a Excel.
 
 ## Restaurar un respaldo
 

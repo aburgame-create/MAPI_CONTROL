@@ -105,3 +105,21 @@ abbr[title] { cursor: help; }
   .boton-menu { display: inline-block; width: auto; margin: 0; padding: .3rem .7rem; }
   .contenido { padding: 1rem; }
 }
+
+/* Inicio (entrega 7) */
+.tablero { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.tablero .bloque { margin: 0; display: flex; flex-direction: column; }
+.tablero .bloque.ancho { grid-column: 1 / -1; }
+.tablero .bloque header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.tablero .bloque footer { margin-top: auto; font-size: .9rem; }
+.lista-bloque { list-style: none; padding: 0; margin: 0 0 .5rem; }
+.lista-bloque li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .35rem 0;
+  border-bottom: 1px solid var(--pico-muted-border-color); list-style: none; }
+.lista-bloque li:last-child { border-bottom: 0; }
+.cifras { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.cifras h3 { margin: 0; }
+.cifras .sube { color: var(--mapi-verde); }
+.cifras .baja { color: var(--mapi-rojo); }
+ol.top { padding-left: 1.2rem; margin: .25rem 0 .5rem; font-size: .9rem; }
+ol.top li { display: list-item; }
+ol.top li span { float: right; }

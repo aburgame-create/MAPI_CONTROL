@@ -15,7 +15,18 @@ from .models import Configuracion, HojaPrecios, RegistroRespaldo
 
 @rol_requerido(*TODOS)
 def inicio(request):
-    contexto = {"respaldo": respaldos.estado_respaldo()}
+    from apps.tablero import servicios as tablero
+
+    rol = request.user.rol
+    contexto = {"respaldo": respaldos.estado_respaldo(), "cargas": tablero.estado_cargas(),
+                "discrepancias": tablero.discrepancias(), "precios": tablero.precios_resumen(),
+                "bonificaciones": tablero.bonificaciones_resumen()}
+    if rol in (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.VENTAS):
+        contexto["ver_ventas"] = True
+        contexto["ventas"] = tablero.ventas_del_mes()
+    if rol in (Rol.ADMINISTRADOR, Rol.OPERACIONES, Rol.CONSULTA):
+        contexto["ver_stock"] = True
+        contexto["stock"] = tablero.stock_que_preocupa()
     return render(request, "core/inicio.html", contexto)
 
 

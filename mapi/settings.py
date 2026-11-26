@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     "apps.cargas",
     "apps.ventas",
     "apps.comercial",
+    "apps.tablero",
 ]
 
 MIDDLEWARE = [
