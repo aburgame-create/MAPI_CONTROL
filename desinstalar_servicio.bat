@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 > nul
-REM Quita el arranque automático de Mapi Control (no borra los datos).
+REM Quita el arranque automatico de Mapi Control (no borra los datos).
 REM Ejecutar como administrador.
 cd /d "%~dp0"
 net session > nul 2>&1

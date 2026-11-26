@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 > nul
 REM Servidor de Mapi Control para la PC de la oficina. Lo lanza la tarea programada
-REM «Mapi Control» al prender la PC (ver instalar_servicio.bat). Si se cae, se vuelve a levantar solo.
+REM "Mapi Control" al prender la PC (ver instalar_servicio.bat). Si se cae, se vuelve a levantar solo.
 cd /d "%~dp0"
 set "DATOS=C:\MapiControl\datos"
 if exist .env for /f "usebackq tokens=1,* delims==" %%a in (".env") do if /i "%%a"=="MAPI_DATOS" set "DATOS=%%b"
