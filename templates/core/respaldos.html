@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block titulo %}Respaldos{% endblock %}
+{% block encabezado %}Respaldos de la base de datos{% endblock %}
+{% block acciones %}
+<form method="post" action="{% url 'core:respaldar_ahora' %}">{% csrf_token %}
+  <button type="submit">Respaldar ahora</button>
+</form>
+{% endblock %}
+{% block contenido %}
+<div class="aviso {{ estado.nivel }}">
+  <strong>{{ estado.texto }}</strong>
+  {% if estado.ultimo_ok %} Último correcto: {{ estado.ultimo_ok.fecha|date:"d/m/Y H:i" }}.{% endif %}
+</div>
+<p>El sistema hace una copia cada día con la primera visita. Carpeta: <code>{{ carpeta }}</code>. Se conservan {{ dias }} días.
+  Para cambiar la carpeta ve a <a href="{% url 'core:configuracion' %}">Configuración</a>.</p>
+<p class="ayuda">Una vez al mes, pulsa «Probar» en el respaldo más reciente: abre la copia y revisa que esté sana sin cambiar nada.
+  Para restaurar de verdad, sigue la guía «Restaurar un respaldo» del archivo LEEME.</p>
+
+<div class="tabla-ancha" data-tabla="respaldos">
+<table class="striped">
+  <thead><tr><th>Fecha</th><th>Resultado</th><th>Tipo</th><th>Tamaño</th><th>Restauración probada</th><th>Archivo</th><th>Mensaje</th><th></th></tr></thead>
+  <tbody>
+  {% for r in registros %}
+    <tr>
+      <td>{{ r.fecha|date:"d/m/Y H:i" }}</td>
+      <td>{% if r.correcto %}<span class="estado verde">Correcto</span>{% else %}<span class="estado rojo">Falló</span>{% endif %}</td>
+      <td>{% if r.manual %}Manual{% else %}Automático{% endif %}</td>
+      <td class="num">{{ r.tamano_bytes|filesizeformat }}</td>
+      <td>{% if r.restauracion_probada %}<span class="estado verde">Sí</span>{% else %}—{% endif %}</td>
+      <td><code>{{ r.archivo }}</code></td>
+      <td class="texto-largo">{{ r.mensaje }}</td>
+      <td>{% if r.correcto %}
+        <form method="post" action="{% url 'core:probar_respaldo' r.pk %}" class="acciones-fila">{% csrf_token %}
+          <button type="submit" class="outline secondary">Probar</button>
+        </form>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">Todavía no hay respaldos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Mi contraseña{% endblock %}
+{% block encabezado %}Cambiar mi contraseña{% endblock %}
+{% block contenido %}
+{% if user.debe_cambiar_clave %}
+  <div class="aviso ambar">El administrador te asignó una contraseña temporal. Elige una nueva para continuar.</div>
+{% endif %}
+<form method="post" class="angosto">
+  {% csrf_token %}
+  {% include "parciales/form.html" %}
+  <button type="submit">Guardar contraseña</button>
+</form>
+{% endblock %}

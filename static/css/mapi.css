@@ -1,0 +1,107 @@
+/* Mapi Control: estilos propios encima de Pico CSS.
+   Todos los colores están aquí como variables, para poder agregar el modo
+   oscuro más adelante cambiando solo este bloque (RNF-21). */
+:root {
+  --mapi-verde: #2e7d32;
+  --mapi-verde-fondo: #e8f5e9;
+  --mapi-ambar: #b26a00;
+  --mapi-ambar-fondo: #fff4e0;
+  --mapi-rojo: #c62828;
+  --mapi-rojo-fondo: #fdecea;
+  --mapi-menu-fondo: #1f3b2c;
+  --mapi-menu-texto: #e3efe7;
+  --mapi-menu-activo: #2e7d32;
+  --mapi-menu-titulo: #9fbfac;
+  --mapi-borde: #d9dee3;
+  --mapi-fondo-tabla-fija: #ffffff;
+  --mapi-ancho-menu: 230px;
+  --pico-font-size: 95%;
+}
+
+body { margin: 0; }
+.diseno { display: flex; min-height: 100vh; }
+
+/* Menú a la izquierda (RNF-17) */
+.menu {
+  width: var(--mapi-ancho-menu); flex-shrink: 0;
+  background: var(--mapi-menu-fondo); color: var(--mapi-menu-texto);
+  padding: 1rem 0.75rem; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.menu .marca { font-weight: 700; font-size: 1.2rem; color: #fff; display: block; margin: 0 0.5rem 1rem; text-decoration: none; }
+.menu h6 { color: var(--mapi-menu-titulo); text-transform: uppercase; font-size: 0.7rem; letter-spacing: .06em; margin: 1rem 0.5rem 0.3rem; }
+.menu ul { list-style: none; padding: 0; margin: 0; }
+.menu li { list-style: none; margin: 0; padding: 0; }
+.menu a, .menu span.pronto {
+  display: block; padding: 0.35rem 0.6rem; border-radius: 6px;
+  color: var(--mapi-menu-texto); text-decoration: none; font-size: 0.92rem;
+}
+.menu a:hover { background: rgba(255,255,255,.08); }
+.menu a.activo { background: var(--mapi-menu-activo); color: #fff; }
+.menu span.pronto { opacity: .45; cursor: default; }
+.menu span.pronto small { font-size: .7rem; }
+.menu .usuario { border-top: 1px solid rgba(255,255,255,.15); margin-top: 1.2rem; padding: .8rem .5rem 0; font-size: .85rem; }
+.menu .usuario form { margin: .4rem 0 0; }
+.menu .usuario button { padding: .25rem .6rem; font-size: .8rem; width: auto; margin: 0; }
+
+.contenido { flex: 1; min-width: 0; padding: 1.25rem 1.5rem 3rem; }
+.contenido > header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.contenido > header h1 { margin: 0; font-size: 1.6rem; }
+.boton-menu { display: none; }
+
+/* Estados: verde, ámbar y rojo */
+.estado { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.estado.verde { background: var(--mapi-verde-fondo); color: var(--mapi-verde); }
+.estado.ambar { background: var(--mapi-ambar-fondo); color: var(--mapi-ambar); }
+.estado.rojo { background: var(--mapi-rojo-fondo); color: var(--mapi-rojo); }
+
+.aviso { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; border-left: 5px solid; }
+.aviso.verde, .aviso.success { background: var(--mapi-verde-fondo); border-color: var(--mapi-verde); }
+.aviso.ambar, .aviso.warning { background: var(--mapi-ambar-fondo); border-color: var(--mapi-ambar); }
+.aviso.rojo, .aviso.error { background: var(--mapi-rojo-fondo); border-color: var(--mapi-rojo); }
+.aviso.info { background: #eef4fb; border-color: #3b6ea8; }
+
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.tarjetas article { margin: 0; }
+.tarjetas article.pendiente { opacity: .6; }
+
+/* Tablas anchas (RNF-22): scroll horizontal propio, encabezado y primera columna fijos */
+.tabla-ancha { overflow: auto; max-height: 70vh; border: 1px solid var(--mapi-borde); border-radius: 8px; }
+.tabla-ancha table { margin: 0; white-space: nowrap; }
+.tabla-ancha thead th { position: sticky; top: 0; z-index: 2; background: var(--mapi-fondo-tabla-fija); }
+.tabla-ancha th:first-child, .tabla-ancha td:first-child { position: sticky; left: 0; z-index: 1; background: var(--mapi-fondo-tabla-fija); }
+.tabla-ancha thead th:first-child { z-index: 3; }
+.tabla-ancha td.texto-largo { white-space: normal; min-width: 260px; max-width: 420px; }
+.columnas-selector { margin-bottom: .5rem; }
+.columnas-selector summary { font-size: .9rem; }
+.columnas-selector label { display: inline-flex; align-items: center; gap: .3rem; margin-right: 1rem; font-size: .9rem; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.filtros { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin-bottom: 1rem; }
+.filtros label { flex: 1 1 160px; margin: 0; }
+.filtros input, .filtros select { margin-bottom: 0; }
+.filtros .acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
+.filtros .acciones > * { margin: 0; width: auto; }
+
+.acciones-fila { display: flex; gap: .4rem; flex-wrap: wrap; }
+.acciones-fila form { margin: 0; }
+.acciones-fila a, .acciones-fila button { padding: .2rem .55rem; font-size: .82rem; margin: 0; width: auto; }
+
+form.angosto { max-width: 560px; }
+.ayuda { color: var(--pico-muted-color); font-size: .85rem; }
+.errorlist { color: var(--mapi-rojo); list-style: none; padding: 0; margin: 0 0 .5rem; font-size: .88rem; }
+.errorlist li { list-style: none; }
+abbr[title] { cursor: help; }
+
+/* Login */
+.caja-login { max-width: 400px; margin: 8vh auto; padding: 0 1rem; }
+.caja-login h1 { text-align: center; color: var(--mapi-verde); margin-bottom: .2rem; }
+.caja-login p.sub { text-align: center; color: var(--pico-muted-color); margin-bottom: 1.5rem; }
+
+/* Pantallas angostas (celular o ventana pequeña) */
+@media (max-width: 900px) {
+  .diseno { display: block; }
+  .menu { position: fixed; left: 0; top: 0; z-index: 20; transform: translateX(-100%); transition: transform .2s; }
+  .menu.abierto { transform: translateX(0); }
+  .boton-menu { display: inline-block; width: auto; margin: 0; padding: .3rem .7rem; }
+  .contenido { padding: 1rem; }
+}

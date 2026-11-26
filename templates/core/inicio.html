@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block encabezado %}Inicio{% endblock %}
+{% block contenido %}
+<p>Hola, {{ user.first_name|default:user.username }}. Mapi Control lee los Excel de ICON y Molitalia; las correcciones se siguen haciendo en ICON.</p>
+
+{% with r=respaldo %}
+<div class="aviso {{ r.nivel }}">
+  <strong>Respaldo:</strong> {{ r.texto }}
+  {% if r.ultimo_ok %} Último correcto: {{ r.ultimo_ok.fecha|date:"d/m/Y H:i" }}.{% endif %}
+  {% if r.fallo %}<br>El último intento falló el {{ r.fallo.fecha|date:"d/m/Y H:i" }}: {{ r.fallo.mensaje }}{% endif %}
+  {% if user.es_admin %} <a href="{% url 'core:respaldos' %}">Ver respaldos</a>{% endif %}
+</div>
+{% endwith %}
+
+<div class="tarjetas">
+  <article class="pendiente"><header><strong>Estado de cargas</strong></header>Llega en la entrega 2 (subir archivo).</article>
+  <article class="pendiente"><header><strong>Discrepancias</strong></header>Llega en la entrega 7.</article>
+  <article class="pendiente"><header><strong>Ventas del mes</strong></header>Llega en la entrega 4 (en soles y {% abbr "KG" %}).</article>
+  <article class="pendiente"><header><strong>Bonificaciones vigentes</strong></header>Llega en la entrega 6.</article>
+  <article class="pendiente"><header><strong>Precios</strong></header>Llega en la entrega 5 (variación y {% abbr "IGV" %}).</article>
+  <article class="pendiente"><header><strong>Stock que preocupa</strong></header>Llega en la entrega 7 ({% abbr "Días de inv." %}).</article>
+</div>
+{% endblock %}

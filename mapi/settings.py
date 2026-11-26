@@ -1,0 +1,156 @@
+"""
+Configuración de Mapi Control.
+
+Lo que normalmente se cambia está arriba y se puede ajustar con variables de
+entorno (por ejemplo, en el archivo de arranque de Windows):
+
+- MAPI_DEBUG: "1" para desarrollo (muestra errores detallados), "0" en la PC de la oficina.
+- MAPI_HOSTS: direcciones permitidas, separadas por coma (por ejemplo "192.168.1.20,localhost").
+- MAPI_DB: ruta del archivo de base de datos (por defecto, db.sqlite3 en esta carpeta).
+"""
+
+import os
+import secrets
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _leer_clave_secreta() -> str:
+    """La clave secreta se genera la primera vez y se guarda en secret_key.txt
+    (ese archivo no se sube a GitHub)."""
+    clave = os.environ.get("MAPI_SECRET_KEY")
+    if clave:
+        return clave
+    archivo = BASE_DIR / "secret_key.txt"
+    if not archivo.exists():
+        archivo.write_text(secrets.token_urlsafe(50), encoding="utf-8")
+    return archivo.read_text(encoding="utf-8").strip()
+
+
+SECRET_KEY = _leer_clave_secreta()
+DEBUG = os.environ.get("MAPI_DEBUG", "1") == "1"
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MAPI_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+if DEBUG:
+    ALLOWED_HOSTS.append("*")
+
+INSTALLED_APPS = [
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.humanize",
+    # Módulos de Mapi Control
+    "apps.core",
+    "apps.cuentas",
+    "apps.auditoria",
+    "apps.catalogo",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Obliga a iniciar sesión en todas las pantallas salvo el login.
+    "apps.cuentas.middleware.LoginObligatorioMiddleware",
+    # Lanza el respaldo diario si todavía no se hizo hoy.
+    "apps.core.middleware.RespaldoDiarioMiddleware",
+]
+
+ROOT_URLCONF = "mapi.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "apps.core.context_processors.menu",
+            ],
+            "builtins": ["apps.catalogo.templatetags.glosario"],
+        },
+    },
+]
+
+WSGI_APPLICATION = "mapi.wsgi.application"
+
+# Base de datos: un solo archivo SQLite. El acceso pasa siempre por el ORM de
+# Django, así que más adelante se puede cambiar a PostgreSQL sin reescribir.
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": os.environ.get("MAPI_DB", str(BASE_DIR / "db.sqlite3")),
+        "OPTIONS": {"timeout": 20},
+    }
+}
+
+# --- Usuarios y contraseñas -------------------------------------------------
+AUTH_USER_MODEL = "cuentas.Usuario"
+
+# Argon2 primero (el más seguro); PBKDF2 queda como respaldo.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LOGIN_URL = "cuentas:login"
+LOGIN_REDIRECT_URL = "core:inicio"
+LOGOUT_REDIRECT_URL = "cuentas:login"
+
+# Bloqueo por intentos fallidos (RNF-02)
+MAPI_INTENTOS_MAXIMOS = 5
+MAPI_MINUTOS_BLOQUEO = 15
+
+# Sesión: se cierra sola tras 30 minutos sin uso (RNF-03)
+SESSION_COOKIE_AGE = 30 * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+# --- Idioma, hora y formatos (RNF-19) ----------------------------------------
+LANGUAGE_CODE = "es-pe"
+TIME_ZONE = "America/Lima"
+USE_I18N = True
+USE_TZ = True
+FORMAT_MODULE_PATH = ["mapi.formats"]
+
+# --- Archivos estáticos -----------------------------------------------------
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Respaldos (RNF-08) ------------------------------------------------------
+# La carpeta y los días se cambian desde la pantalla Configuración; esto es
+# solo el valor inicial.
+MAPI_CARPETA_RESPALDOS = BASE_DIR / "respaldos"
+MAPI_RESPALDO_AUTOMATICO = True
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"consola": {"class": "logging.StreamHandler"}},
+    "loggers": {"mapi": {"handlers": ["consola"], "level": "INFO"}},
+}
+
+# Durante las pruebas automáticas no se lanzan respaldos en segundo plano.
+import sys  # noqa: E402
+
+if "test" in sys.argv:
+    MAPI_RESPALDO_AUTOMATICO = False

@@ -1,1 +1,89 @@
-# MAPI_CONTROL
+# Mapi Control
+
+Sistema de apoyo a ICON para Distribución Mapi S.A.C. Lee los Excel que exportan
+ICON y Molitalia y los convierte en consultas, cálculos y discrepancias.
+**No reemplaza a ICON ni escribe en él**: las correcciones se siguen haciendo en ICON.
+
+Aplicación web local (Python + Django + SQLite). Corre en una PC de la oficina y
+se abre desde el navegador de las demás PCs de la red.
+
+## Estado
+
+| Entrega | Contenido | Estado |
+|---|---|---|
+| 1. Base | Login con bloqueo, usuarios y roles, auditoría, respaldo diario, configuración, glosario | ✅ Lista para probar |
+| 2. Productos | Subir archivo, stock, catálogo, marcas, pesos, cajas + picos | Pendiente |
+| 3. Kardex | Movimientos e informe de bonificaciones | Pendiente |
+| 4. Peso vendido | Ventas del mes y Excel para Ana | Pendiente |
+| 5. Precios | Listas Molitalia, variación, IGV | Pendiente |
+| 6. Bonificaciones | Malla y cruce con lo entregado | Pendiente |
+| 7. Inicio | Discrepancias e indicadores | Pendiente |
+| 8. Cierre | Instalador como servicio, manual, capacitación | Pendiente |
+
+## Probar en Windows (primera vez)
+
+Necesitas Python 3.11 o más nuevo (al instalarlo, marca «Add Python to PATH»).
+
+1. En GitHub Desktop, cambia a la rama **avance** y pulsa *Fetch origin* / *Pull*.
+2. Abre la carpeta del repositorio en el Explorador y haz doble clic en **`instalar.bat`**.
+   Instala las librerías y crea la base de datos (`db.sqlite3`). Tarda unos minutos la primera vez.
+3. Doble clic en **`crear_admin.bat`** y escribe tu usuario (por ejemplo `rodrigo`) y una contraseña de 8 caracteres o más.
+4. Doble clic en **`iniciar.bat`** y abre <http://localhost:8000> en el navegador.
+   Deja esa ventana negra abierta mientras usas el sistema.
+5. Para correr las pruebas automáticas: doble clic en **`probar.bat`** (todas deben terminar en `OK`).
+
+Cada vez que haya una actualización: *Pull* en GitHub Desktop y vuelve a ejecutar `instalar.bat`
+(aplica los cambios a la base de datos sin borrar nada). Luego `iniciar.bat`.
+
+Desde otra PC de la red: abre `http://IP-DE-ESTA-PC:8000` (la IP se ve con `ipconfig`).
+Si Windows pregunta por el firewall, permite el acceso en redes privadas.
+
+## Qué trae la entrega 1
+
+- **Login** con usuario y contraseña. 5 intentos fallidos seguidos bloquean la cuenta 15 minutos.
+  La sesión se cierra sola tras 30 minutos sin uso.
+- **Usuarios y 4 roles** (Administrador, Operaciones, Ventas y peso, Consulta). Cada pantalla verifica el rol en el servidor:
+  escribir la dirección a mano no salta el permiso.
+- **Contraseñas** guardadas con Argon2 (nadie puede verlas). El administrador las restablece y el usuario debe cambiarla al entrar.
+- **Auditoría** de inicios de sesión, intentos fallidos, bloqueos, cambios de usuarios, contraseñas, configuración y glosario,
+  con valor anterior y nuevo. Filtros por usuario, acción y fechas, y exportación a Excel. No se puede editar ni borrar.
+- **Respaldo diario automático**: con la primera visita del día se copia la base a la carpeta de respaldos y se borran
+  los de más de 30 días. El inicio avisa en verde, ámbar o rojo. La pantalla Respaldos permite respaldar ahora y probar una copia.
+- **Configuración**: tolerancia de precios, IGV, días de «sin movimiento» y «pocos días de inventario», carpeta de respaldos
+  y si cada hoja de precios de Molitalia incluye IGV (DIM LIMA = sí, por defecto).
+- **Glosario** de abreviaturas: al pasar el cursor sobre una abreviatura subrayada se ve su significado; el administrador agrega términos.
+
+## Restaurar un respaldo
+
+1. Cierra la ventana de `iniciar.bat` (el sistema debe estar detenido).
+2. Abre una ventana de comandos en la carpeta del sistema y ejecuta:
+   ```
+   .venv\Scripts\activate
+   python manage.py restaurar_respaldo "RUTA\DEL\RESPALDO\mapi_2026-11-26_080000.sqlite3"
+   ```
+   Escribe `SI` para confirmar. La base actual se guarda antes como `antes_de_restaurar_....sqlite3`.
+3. Vuelve a abrir `iniciar.bat`.
+
+Otros comandos útiles: `python manage.py respaldar` (respaldo inmediato) y `python manage.py probar_respaldo`
+(revisa que el último respaldo esté sano, sin cambiar nada).
+
+## Si algo no funciona
+
+| Qué pasa | Qué hacer |
+|---|---|
+| `instalar.bat` dice que no encuentra Python | Reinstala Python marcando «Add Python to PATH» |
+| «La cuenta está bloqueada» | Espera 15 minutos o pide al administrador que la desbloquee en Usuarios |
+| Olvidé mi contraseña | El administrador la restablece en Usuarios → Restablecer contraseña |
+| El inicio dice que el respaldo falló | Revisa en Configuración que la carpeta de respaldos exista y tenga permiso de escritura |
+| Desde otra PC no abre | Confirma que `iniciar.bat` está abierto y que el firewall permite Python en redes privadas |
+
+## Para quien programa
+
+- Apps en `apps/`: `core` (inicio, configuración, respaldos), `cuentas` (usuarios, roles, login),
+  `auditoria`, `catalogo` (glosario; luego productos). Cada entrega agrega sus apps.
+- Permisos: decorador `rol_requerido(...)` en `apps/cuentas/permisos.py`.
+- Auditoría: `apps.auditoria.servicios.registrar(...)`.
+- Abreviaturas en plantillas: `{% abbr "CAJ" %}`.
+- Colores en variables CSS en `static/css/mapi.css` (preparado para modo oscuro).
+- Pico CSS y HTMX están copiados en `static/vendor/` para que funcione sin internet.
+- No subir datos reales de la empresa al repositorio: los tests usan datos de prueba.

@@ -1,0 +1,53 @@
+{% load static %}<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Mapi Control{% endblock %} · Mapi Control</title>
+  <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mapi.css' %}">
+</head>
+<body data-usuario="{{ user.username }}">
+<div class="diseno">
+  <aside class="menu" aria-label="Menú principal">
+    <a class="marca" href="{% url 'core:inicio' %}">Mapi Control</a>
+    {% for seccion in menu_secciones %}
+      <h6>{{ seccion.titulo }}</h6>
+      <ul>
+        {% for item in seccion.items %}
+          <li>
+            {% if item.url %}
+              {% url item.url as destino %}
+              <a href="{{ destino }}" class="{% if request.path == destino %}activo{% endif %}">{{ item.texto }}</a>
+            {% else %}
+              <span class="pronto" title="Llega en la entrega {{ item.entrega }}">{{ item.texto }} <small>· E{{ item.entrega }}</small></span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+    <div class="usuario">
+      <strong>{{ user.nombre_visible }}</strong><br>
+      <small>{{ user.get_rol_display }}</small>
+      <form method="post" action="{% url 'cuentas:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="secondary outline">Cerrar sesión</button>
+      </form>
+    </div>
+  </aside>
+  <main class="contenido">
+    <header>
+      <div style="display:flex;gap:.75rem;align-items:center">
+        <button type="button" class="boton-menu secondary outline" data-abrir-menu aria-label="Abrir menú">☰</button>
+        <h1>{% block encabezado %}{% endblock %}</h1>
+      </div>
+      <div>{% block acciones %}{% endblock %}</div>
+    </header>
+    {% include "parciales/mensajes.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+<script src="{% static 'js/mapi.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

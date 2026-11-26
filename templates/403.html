@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}Sin permiso{% endblock %}
+{% block encabezado %}No tienes permiso{% endblock %}
+{% block contenido %}
+<div class="aviso rojo">Tu rol no permite abrir esta pantalla. Si crees que deberías poder, pídeselo al administrador.</div>
+<a href="{% url 'core:inicio' %}" role="button">Volver al inicio</a>
+{% endblock %}
