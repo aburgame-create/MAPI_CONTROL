@@ -1,28 +1,55 @@
 """
 Configuración de Mapi Control.
 
-Lo que normalmente se cambia está arriba y se puede ajustar con variables de
-entorno (por ejemplo, en el archivo de arranque de Windows):
+Los datos (base de datos, respaldos, Excel subidos y clave secreta) viven FUERA
+de la carpeta del código, para que nunca se mezclen con el repositorio:
 
-- MAPI_DEBUG: "1" para desarrollo (muestra errores detallados), "0" en la PC de la oficina.
+- Windows: C:\\MapiControl\\datos   (lo crea instalar.bat)
+- Otros sistemas: ~/MapiControl/datos
+
+Se puede cambiar con un archivo .env en la carpeta del sistema (ver .env.ejemplo):
+
+- MAPI_DATOS: carpeta de datos (por ejemplo D:\\MapiControl\\datos).
+- MAPI_DB: ruta del archivo de base de datos (por defecto, MAPI_DATOS\\db.sqlite3).
+- MAPI_DEBUG: "1" para desarrollo (errores detallados), "0" en la PC de la oficina.
 - MAPI_HOSTS: direcciones permitidas, separadas por coma (por ejemplo "192.168.1.20,localhost").
-- MAPI_DB: ruta del archivo de base de datos (por defecto, db.sqlite3 en esta carpeta).
 """
 
 import os
 import secrets
+import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _cargar_env(archivo: Path):
+    """Lee líneas CLAVE=valor del archivo .env (sin librerías extra).
+    Las variables que ya existen en el sistema tienen prioridad."""
+    if not archivo.exists():
+        return
+    for linea in archivo.read_text(encoding="utf-8-sig").splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#") or "=" not in linea:
+            continue
+        clave, valor = linea.split("=", 1)
+        os.environ.setdefault(clave.strip(), valor.strip().strip('"').strip("'"))
+
+
+_cargar_env(BASE_DIR / ".env")
+
+PRUEBAS = "test" in sys.argv
+_DATOS_POR_DEFECTO = Path("C:/MapiControl/datos") if os.name == "nt" else Path.home() / "MapiControl" / "datos"
+DATOS_DIR = Path(os.environ.get("MAPI_DATOS") or _DATOS_POR_DEFECTO)
+DATOS_DIR.mkdir(parents=True, exist_ok=True)
+
+
 def _leer_clave_secreta() -> str:
-    """La clave secreta se genera la primera vez y se guarda en secret_key.txt
-    (ese archivo no se sube a GitHub)."""
+    """La clave secreta se genera la primera vez y se guarda en la carpeta de datos."""
     clave = os.environ.get("MAPI_SECRET_KEY")
     if clave:
         return clave
-    archivo = BASE_DIR / "secret_key.txt"
+    archivo = DATOS_DIR / "secret_key.txt"
     if not archivo.exists():
         archivo.write_text(secrets.token_urlsafe(50), encoding="utf-8")
     return archivo.read_text(encoding="utf-8").strip()
@@ -88,7 +115,7 @@ WSGI_APPLICATION = "mapi.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.environ.get("MAPI_DB", str(BASE_DIR / "db.sqlite3")),
+        "NAME": os.environ.get("MAPI_DB") or str(DATOS_DIR / "db.sqlite3"),
         "OPTIONS": {"timeout": 20},
     }
 }
@@ -139,7 +166,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --- Respaldos (RNF-08) ------------------------------------------------------
 # La carpeta y los días se cambian desde la pantalla Configuración; esto es
 # solo el valor inicial.
-MAPI_CARPETA_RESPALDOS = BASE_DIR / "respaldos"
+MAPI_CARPETA_RESPALDOS = DATOS_DIR / "respaldos"
 MAPI_RESPALDO_AUTOMATICO = True
 
 LOGGING = {
@@ -150,7 +177,6 @@ LOGGING = {
 }
 
 # Durante las pruebas automáticas no se lanzan respaldos en segundo plano.
-import sys  # noqa: E402
-
-if "test" in sys.argv:
+if PRUEBAS:
     MAPI_RESPALDO_AUTOMATICO = False
+

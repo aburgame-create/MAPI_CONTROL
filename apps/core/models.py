@@ -32,7 +32,7 @@ class Configuracion(models.Model):
     carpeta_respaldos = models.CharField(
         "carpeta de respaldos", max_length=400, blank=True,
         help_text="Ruta completa, idealmente sincronizada con Drive o en un disco externo. "
-                  "Vacío = carpeta «respaldos» dentro del sistema.",
+                  "Vacío = carpeta «respaldos» dentro de la carpeta de datos (C:\\MapiControl\\datos).",
     )
     dias_conservar_respaldos = models.PositiveSmallIntegerField(
         "días que se conservan los respaldos", default=30,

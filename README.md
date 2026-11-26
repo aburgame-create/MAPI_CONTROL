@@ -26,7 +26,8 @@ Necesitas Python 3.11 o más nuevo (al instalarlo, marca «Add Python to PATH»)
 
 1. En GitHub Desktop, cambia a la rama **avance** y pulsa *Fetch origin* / *Pull*.
 2. Abre la carpeta del repositorio en el Explorador y haz doble clic en **`instalar.bat`**.
-   Instala las librerías y crea la base de datos (`db.sqlite3`). Tarda unos minutos la primera vez.
+   Instala las librerías y crea la base de datos en **`C:\MapiControl\datos`** (fuera de la carpeta del código).
+   Tarda unos minutos la primera vez.
 3. Doble clic en **`crear_admin.bat`** y escribe tu usuario (por ejemplo `rodrigo`) y una contraseña de 8 caracteres o más.
 4. Doble clic en **`iniciar.bat`** y abre <http://localhost:8000> en el navegador.
    Deja esa ventana negra abierta mientras usas el sistema.
@@ -37,6 +38,22 @@ Cada vez que haya una actualización: *Pull* en GitHub Desktop y vuelve a ejecut
 
 Desde otra PC de la red: abre `http://IP-DE-ESTA-PC:8000` (la IP se ve con `ipconfig`).
 Si Windows pregunta por el firewall, permite el acceso en redes privadas.
+
+## Dónde quedan los datos
+
+La carpeta del código (la del repositorio, la que abres en VS Code) **no guarda datos**. Todo lo que es de la
+empresa vive aparte, en `C:\MapiControl\datos`:
+
+| Qué | Dónde |
+|---|---|
+| Base de datos | `C:\MapiControl\datos\db.sqlite3` |
+| Respaldos diarios | `C:\MapiControl\datos\respaldos\` (se puede cambiar en Configuración) |
+| Excel originales de cada carga | `C:\MapiControl\datos\archivos\` |
+| Clave secreta del sistema | `C:\MapiControl\datos\secret_key.txt` |
+
+Para usar otra carpeta, copia `.env.ejemplo` como `.env` y cambia `MAPI_DATOS`. El archivo `.env`, las bases de datos
+y los respaldos están en `.gitignore`: nunca se suben a GitHub. Si ya tenías un `db.sqlite3` de prueba dentro de la
+carpeta del código, `instalar.bat` lo mueve solo a la carpeta de datos.
 
 ## Qué trae la entrega 1
 
@@ -75,6 +92,7 @@ Otros comandos útiles: `python manage.py respaldar` (respaldo inmediato) y `pyt
 | «La cuenta está bloqueada» | Espera 15 minutos o pide al administrador que la desbloquee en Usuarios |
 | Olvidé mi contraseña | El administrador la restablece en Usuarios → Restablecer contraseña |
 | El inicio dice que el respaldo falló | Revisa en Configuración que la carpeta de respaldos exista y tenga permiso de escritura |
+| No encuentro la base de datos | Está en `C:\MapiControl\datos\db.sqlite3`, no en la carpeta del código |
 | Desde otra PC no abre | Confirma que `iniciar.bat` está abierto y que el firewall permite Python en redes privadas |
 
 ## Para quien programa
