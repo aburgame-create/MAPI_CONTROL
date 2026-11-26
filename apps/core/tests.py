@@ -171,3 +171,23 @@ class ConfiguracionTests(TestCase):
             destino = os.path.join(tmp, "Respaldos Mapi")
             self.client.post(reverse("core:configuracion"), self.datos(**{"cfg-carpeta_respaldos": destino}))
             self.assertEqual(Configuracion.actual().ruta_respaldos(), Path(destino))
+
+
+class ServidorOficinaTests(TestCase):
+    """Entrega 8: lo necesario para correr con MAPI_DEBUG=0 en la PC de la oficina."""
+
+    def test_archivos_estaticos_sin_modo_desarrollo(self):
+        r = self.client.get("/static/css/mapi.css")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/css", r["Content-Type"])
+
+    def test_pagina_de_error_500(self):
+        from django.template.loader import render_to_string
+
+        html = render_to_string("500.html")
+        self.assertIn("Algo salió mal", html)
+
+    def test_comando_servir_existe(self):
+        from django.core.management import get_commands
+
+        self.assertIn("servir", get_commands())

@@ -18,7 +18,7 @@ se abre desde el navegador de las demás PCs de la red.
 | 5. Precios | Listas Molitalia, variación, IGV | ✅ Lista para probar |
 | 6. Bonificaciones | Malla y cruce con lo entregado | ✅ Lista para probar |
 | 7. Inicio | Discrepancias e indicadores | ✅ Lista para probar |
-| 8. Cierre | Instalador como servicio, manual, capacitación | Pendiente |
+| 8. Cierre | Instalador como servicio, manual, capacitación | ✅ Lista para probar (falta la carga inicial con datos reales y la capacitación) |
 
 ## Probar en Windows (primera vez)
 
@@ -179,6 +179,22 @@ Consultas → Bonificaciones.
 - **Indicadores por producto** (menú Principal): stock en CAJ | PIC | UN, vendido en unidades, soles y kilos,
   devoluciones, venta diaria, días de inventario, rotación, días sin movimiento y margen (si hay ventas del mes y
   costo en el stock). Filtros por mes, bodega, división, familia y marca; varios órdenes; exportación a Excel.
+
+## Qué trae la entrega 8
+
+- **Servidor para la oficina** con Waitress (estable en Windows) y los archivos de pantalla servidos por WhiteNoise, así
+  funciona en modo oficina (`MAPI_DEBUG=0`) sin depender del modo de prueba.
+- **`instalar_servicio.bat`** (como administrador): deja el sistema arrancando solo al prender la PC (tarea programada
+  «Mapi Control», aunque nadie inicie sesión), abre el puerto 8000 en el firewall solo para la red local y muestra las
+  direcciones para entrar desde otras PCs. Si el servidor se cae, se levanta solo en 10 segundos.
+- **`actualizar.bat`** (como administrador): respaldo, librerías, base de datos y reinicio del servidor.
+- **`desinstalar_servicio.bat`**: quita el arranque automático (no borra datos).
+- Página de error propia y registro del servidor en `C:\MapiControl\datos\servidor.log`.
+- **Manual de uso** en [docs/MANUAL.md](docs/MANUAL.md): entrar, roles, el Inicio, cómo subir cada archivo, las tareas
+  de cada mes (Ana, Sr. Gustavo, Sr. Hugo), las pantallas y la parte del administrador.
+
+Prueba sugerida en tu PC: clic derecho en `instalar_servicio.bat` → Ejecutar como administrador; luego abre
+`http://localhost:8000` y, desde otra PC o celular en la misma red, la dirección que muestra.
 
 ## Restaurar un respaldo
 

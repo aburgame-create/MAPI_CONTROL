@@ -5,3 +5,6 @@ pandas>=2.2
 openpyxl>=3.1
 xlrd>=2.0
 lxml>=5.0
+# Servidor para la PC de la oficina (entrega 8)
+waitress>=3.0
+whitenoise>=6.6

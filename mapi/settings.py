@@ -13,6 +13,8 @@ Se puede cambiar con un archivo .env en la carpeta del sistema (ver .env.ejemplo
 - MAPI_DB: ruta del archivo de base de datos (por defecto, MAPI_DATOS\\db.sqlite3).
 - MAPI_DEBUG: "1" para desarrollo (errores detallados), "0" en la PC de la oficina.
 - MAPI_HOSTS: direcciones permitidas, separadas por coma (por ejemplo "192.168.1.20,localhost").
+  El nombre y las direcciones de red de esta PC se agregan solos.
+- MAPI_PUERTO: puerto del servidor de la oficina (por defecto 8000).
 """
 
 import os
@@ -60,6 +62,16 @@ DEBUG = os.environ.get("MAPI_DEBUG", "1") == "1"
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("MAPI_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 if DEBUG:
     ALLOWED_HOSTS.append("*")
+else:
+    # Para abrirlo desde otras PCs de la oficina con el nombre o la IP de esta PC.
+    import socket
+
+    try:
+        _nombre = socket.gethostname()
+        ALLOWED_HOSTS += [_nombre, _nombre.lower(), *socket.gethostbyname_ex(_nombre)[2]]
+    except OSError:
+        pass
+MAPI_PUERTO = int(os.environ.get("MAPI_PUERTO") or 8000)
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -82,6 +94,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Sirve los archivos estáticos (CSS, JS) sin depender del modo de desarrollo.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -165,6 +179,12 @@ FORMAT_MODULE_PATH = ["mapi.formats"]
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
+WHITENOISE_USE_FINDERS = True  # funciona aunque no se haya corrido collectstatic
+STATIC_ROOT.mkdir(exist_ok=True)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -177,8 +197,12 @@ MAPI_RESPALDO_AUTOMATICO = True
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"consola": {"class": "logging.StreamHandler"}},
-    "loggers": {"mapi": {"handlers": ["consola"], "level": "INFO"}},
+    "formatters": {"simple": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"consola": {"class": "logging.StreamHandler", "formatter": "simple"}},
+    "loggers": {
+        "mapi": {"handlers": ["consola"], "level": "INFO"},
+        "django.request": {"handlers": ["consola"], "level": "ERROR", "propagate": False},
+    },
 }
 
 # Durante las pruebas automáticas no se lanzan respaldos en segundo plano.
