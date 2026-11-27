@@ -11,11 +11,12 @@ class ConfiguracionForm(forms.ModelForm):
     class Meta:
         model = Configuracion
         fields = [
-            "tolerancia_precio_pct", "igv_pct", "dias_sin_movimiento", "dias_pocos_inventario",
+            "tolerancia_precio_pct", "precio_referencia", "margen_sobre_dim_pct", "unidad_peso_excel", "igv_pct", "dias_sin_movimiento", "dias_pocos_inventario",
             "dias_sugerir_inactivo", "carpeta_respaldos", "dias_conservar_respaldos",
         ]
         widgets = {
             "tolerancia_precio_pct": forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "50"}),
+            "margen_sobre_dim_pct": forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "100"}),
             "igv_pct": forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "50"}),
             "dias_sin_movimiento": forms.NumberInput(attrs={"min": "1", "max": "730"}),
             "dias_pocos_inventario": forms.NumberInput(attrs={"min": "1", "max": "365"}),

@@ -13,6 +13,21 @@ class Configuracion(models.Model):
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("50"))],
         help_text="Diferencia aceptada entre el precio vendido y la lista Molitalia + IGV.",
     )
+    precio_referencia = models.CharField(
+        "precio de referencia para verificar ventas", max_length=10, default="sugerido",
+        choices=[("sugerido", "Precio sugerido de la lista"), ("dim", "Precio DIM (lo que paga MAPI) + margen")],
+        help_text="Por confirmar con la empresa. Con «Precio DIM + margen» se usa el margen de abajo.",
+    )
+    margen_sobre_dim_pct = models.DecimalField(
+        "margen sobre el precio DIM (%)", max_digits=5, decimal_places=2, default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))],
+        help_text="Solo se usa si el precio de referencia es «Precio DIM + margen».",
+    )
+    unidad_peso_excel = models.CharField(
+        "unidad de la columna PESO del Excel para Ana", max_length=2, default="kg",
+        choices=[("kg", "Kilos"), ("g", "Gramos")],
+        help_text="Por confirmar con Ana. En pantalla el peso siempre se muestra en kilos.",
+    )
     igv_pct = models.DecimalField(
         "IGV (%)", max_digits=5, decimal_places=2, default=Decimal("18.00"),
         validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("50"))],

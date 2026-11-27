@@ -149,11 +149,27 @@ Excel originales de cada carga y el registro del servidor (`servidor.log`). Se p
 
 ### Configuración
 
-En **Administración → Configuración**: tolerancia de precios (%), IGV, días para «sin movimiento», días para «pocos
+En **Administración → Configuración**: tolerancia de precios (%), precio de referencia para verificar ventas
+(precio sugerido de la lista, o precio DIM + un margen), unidad de la columna PESO del Excel para Ana (kilos o
+gramos), IGV, días para «sin movimiento», días para «pocos
 días de inventario», días para sugerir «inactivo», carpeta y días de los respaldos, y qué hoja de las listas de
 precios aplica a Mapi y si incluye IGV.
 
-## 8. Si algo no funciona
+## 8. Pendientes por confirmar con la empresa
+
+Estos puntos no están confirmados. El sistema funciona con un valor por defecto que se puede cambiar en
+Configuración sin tocar el código.
+
+| Tema | Qué hace hoy el sistema | Qué falta saber | Dónde se cambia |
+|---|---|---|---|
+| Precio con que se compara lo vendido | Usa el **precio sugerido** de la lista DIM LIMA. Lo que queda por debajo del precio DIM se marca como venta a pérdida. | ¿MAPI cobra el sugerido, el precio DIM más un margen u otra lista? | Configuración → precio de referencia y margen |
+| Tolerancia de precios | 2 % | ¿Cuánto se puede alejar el precio vendido sin que sea un problema? | Configuración → tolerancia |
+| Lista de Mascotas | Se rechaza porque no tiene hoja DIM LIMA. | ¿Qué hoja y qué columna de precio le corresponde a MAPI? ¿MAPI compra como DEX o como DIM? Falta el archivo. | Configuración → hojas de precios |
+| Unidad de PESO para Ana | Kilos. | ¿Ana usa kilos o gramos? (la columna llega vacía) | Configuración → unidad de PESO |
+| «Cantidad neta» de ventas | Se toma como unidades sueltas (cuadra con los precios: spaghetti 450 g a S/ 1.80). | Confirmar con ICON o con Ana. | — |
+| Lista de enero de 2026 | No hay: las ventas de enero no se pueden comparar con precios. | Conseguir la lista que regía en enero, si existe. | Subir archivo |
+
+## 9. Si algo no funciona
 
 | Qué pasa | Qué hacer |
 |---|---|

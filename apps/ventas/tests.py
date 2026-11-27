@@ -182,3 +182,15 @@ class PantallasTests(BaseVentas):
         otro = Usuario.objects.create_user("consulta", password="Clave.Segura.2026", rol=Rol.CONSULTA)
         self.client.force_login(otro)
         self.assertEqual(self.client.get(reverse("ventas:peso")).status_code, 403)
+
+
+class PesoEnGramosTests(BaseVentas):
+    def test_excel_para_ana_en_gramos(self):
+        from apps.core.models import Configuracion
+
+        Configuracion.actual()
+        Configuracion.objects.filter(pk=1).update(unidad_peso_excel="g")
+        self.subir()
+        contenido, _, _ = servicios.excel_para_ana(date(2026, 1, 1))
+        hoja = load_workbook(io.BytesIO(contenido)).active
+        self.assertAlmostEqual(hoja.cell(row=4, column=11).value, 9600.0)   # 240 × 40 g

@@ -83,10 +83,11 @@ def verificacion(request):
         return respuesta_excel(
             f"verificacion_precios_{mes:%Y-%m}.xlsx", "Verificación",
             ["Código", "Producto", "Unidades vendidas", "Importe sin IGV (S/)", "Precio vendido por unidad con IGV (S/)",
-             "Precio DIM por unidad con IGV (S/)", "Sugerido por unidad con IGV (S/)", "Diferencia (%)", "Estado",
+             "Precio DIM por unidad con IGV (S/)", "Sugerido por unidad con IGV (S/)", "Referencia por unidad (S/)",
+             "Diferencia (%)", "Estado",
              "Vendedores debajo"],
             ([f["producto"].codigo, f["producto"].nombre, _f(f["unidades"]), _f(f["importe"]), _f(f["vendido"]),
-              _f(f["dim"]), _f(f["sugerido"]), _f(f["diferencia_pct"]), f["estado_texto"], f["vendedores_bajo"]]
+              _f(f["dim"]), _f(f["sugerido"]), _f(f["referencia"]), _f(f["diferencia_pct"]), f["estado_texto"], f["vendedores_bajo"]]
              for f in filas))
     detalle = None
     if mes and request.GET.get("producto"):

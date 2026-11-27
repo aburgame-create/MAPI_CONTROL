@@ -115,6 +115,9 @@ class ConfiguracionTests(TestCase):
         datos = {
             "cfg-tolerancia_precio_pct": str(config.tolerancia_precio_pct),
             "cfg-igv_pct": str(config.igv_pct),
+            "cfg-precio_referencia": config.precio_referencia,
+            "cfg-margen_sobre_dim_pct": str(config.margen_sobre_dim_pct),
+            "cfg-unidad_peso_excel": config.unidad_peso_excel,
             "cfg-dias_sin_movimiento": config.dias_sin_movimiento,
             "cfg-dias_pocos_inventario": config.dias_pocos_inventario,
             "cfg-dias_sugerir_inactivo": config.dias_sugerir_inactivo,

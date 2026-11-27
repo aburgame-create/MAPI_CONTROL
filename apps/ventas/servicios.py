@@ -56,7 +56,8 @@ def peso_vendido(mes):
 
 
 def excel_para_ana(mes):
-    """RF-20: el mismo Excel de ventas que se subió, con la columna PESO llena (kg).
+    """RF-20: el mismo Excel de ventas que se subió, con la columna PESO llena
+    (en kilos o gramos, según Configuración).
     Devuelve (bytes, nombre, cantidad de filas sin peso)."""
     carga = Carga.objects.filter(tipo="ventas", estado=EstadoCarga.VIGENTE, periodo_desde=mes).first()
     if carga is None:
@@ -76,6 +77,9 @@ def excel_para_ana(mes):
         fila_enc = 1
         col_peso = hoja.max_column + 1
         hoja.cell(row=1, column=col_peso, value="PESO")
+    from apps.core.models import Configuracion
+
+    en_gramos = Configuracion.actual().unidad_peso_excel == "g"
     sin_peso = 0
     for v in VentaFila.objects.filter(carga=carga).select_related("producto"):
         celda = hoja.cell(row=v.fila_excel, column=col_peso)
@@ -83,8 +87,9 @@ def excel_para_ana(mes):
             celda.value = None
             sin_peso += 1
         else:
-            celda.value = float((v.unidades * v.producto.peso_unitario_kg).quantize(MIL))
-            celda.number_format = "#,##0.000"
+            kg = (v.unidades * v.producto.peso_unitario_kg).quantize(MIL)
+            celda.value = float(kg * 1000) if en_gramos else float(kg)
+            celda.number_format = "#,##0" if en_gramos else "#,##0.000"
     salida = BytesIO()
     libro.save(salida)
     base = carga.nombre_archivo.rsplit(".", 1)[0]

@@ -217,7 +217,7 @@ class PantallasTests(BasePrecios):
 
     def test_pantalla_verificacion(self):
         r = self.client.get(reverse("comercial:verificacion") + "?mes=2026-8&estado=")
-        self.assertContains(r, "Debajo del precio sugerido")
+        self.assertContains(r, "Debajo del precio de referencia")
         producto = Producto.objects.get(codigo="900103")
         r = self.client.get(reverse("comercial:verificacion") + f"?mes=2026-8&producto={producto.pk}")
         self.assertContains(r, "precio por vendedor")
@@ -381,3 +381,19 @@ class CruceBonificacionesTests(BasePrecios):
         r = self.client.get(reverse("comercial:malla") + "?q=900003")
         self.assertContains(r, "DTS00002")
         self.assertNotContains(r, "DTS09999")
+
+
+class ReferenciaConfigurableTests(BasePrecios):
+    """Mientras la empresa no confirme la regla, la referencia y la tolerancia se eligen en Configuración."""
+
+    def test_precio_dim_mas_margen(self):
+        filas = [["DEMO", "PE3", "x", 900103, "BOLSA SURTIDA SIN PESO", "UN", 5.00, 7.08, 0.2]]
+        self.subir(libro_precios(filas))
+        self.subir_ventas()
+        Configuracion.objects.filter(pk=1).update(precio_referencia="dim", margen_sobre_dim_pct=Decimal("18"),
+                                                  tolerancia_precio_pct=Decimal("1"))
+        datos = servicios.verificar_ventas(date(2026, 8, 1))
+        fila = next(f for f in datos["filas"] if f["producto"].codigo == "900103")
+        self.assertEqual(fila["referencia"], Decimal("5.9000"))          # 5.00 × 1.18
+        self.assertEqual(fila["estado"], servicios.Estado.OK)            # vendido a 5.90
+        self.assertIn("DIM + 18", datos["referencia_nombre"])

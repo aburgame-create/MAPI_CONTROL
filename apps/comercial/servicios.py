@@ -4,7 +4,8 @@
   reciente que no pase de esa fecha (las listas llegan en varios archivos).
 - Variación: contra el precio anterior del mismo código, por unidad y con IGV.
 - Verificación: el importe de ventas de ICON viene sin IGV; se le suma el IGV y se
-  compara por unidad con el precio sugerido de la lista (y con el precio DIM, que es
+  compara por unidad con el precio de referencia elegido en Configuración (sugerido de la
+  lista, o precio DIM + margen) y con el precio DIM, que es
   lo que paga el distribuidor: vender por debajo de ese precio es vender a pérdida).
 """
 
@@ -92,8 +93,8 @@ class Estado:
         OK: "Dentro de la tolerancia",
         SIN_PRECIO: "Sin precio en la lista del mes",
         BAJO_COSTO: "Debajo del precio DIM (a pérdida)",
-        BAJO: "Debajo del precio sugerido",
-        ALTO: "Encima del precio sugerido",
+        BAJO: "Debajo del precio de referencia",
+        ALTO: "Encima del precio de referencia",
     }
     COLOR = {OK: "verde", SIN_PRECIO: "ambar", BAJO_COSTO: "rojo", BAJO: "rojo", ALTO: "ambar"}
     GRAVEDAD = {BAJO_COSTO: 0, SIN_PRECIO: 1, BAJO: 2, ALTO: 3, OK: 4}
@@ -110,6 +111,8 @@ def verificar_ventas(mes):
     config = Configuracion.actual()
     igv, tolerancia = config.igv_pct, config.tolerancia_precio_pct
     factor_igv = 1 + igv / 100
+    usar_dim = config.precio_referencia == "dim"
+    factor_margen = 1 + config.margen_sobre_dim_pct / 100
     ventas = (VentaFila.objects.vigentes().filter(mes=mes, unidades__gt=0)
               .values("producto").annotate(importe=Sum("importe"), unidades=Sum("unidades")))
     productos = Producto.objects.in_bulk([v["producto"] for v in ventas])
@@ -131,7 +134,10 @@ def verificar_ventas(mes):
         else:
             fila["dim"] = p.unitario(igv)
             fila["sugerido"] = p.sugerido_unitario(igv)
-            referencia = fila["sugerido"] or fila["dim"]
+            if usar_dim or not fila["sugerido"]:
+                referencia = (fila["dim"] * factor_margen).quantize(Decimal("0.0001"), ROUND_HALF_UP)
+            else:
+                referencia = fila["sugerido"]
             fila["referencia"] = referencia
             fila["diferencia_pct"] = _pct(vendido, referencia)
             if vendido < fila["dim"] * (1 - tolerancia / 100):
@@ -152,7 +158,10 @@ def verificar_ventas(mes):
     conteo = defaultdict(int)
     for f in filas:
         conteo[f["estado"]] += 1
+    nombre_ref = (f"precio DIM + {config.margen_sobre_dim_pct.normalize():f}% de margen" if usar_dim
+                  else "precio sugerido")
     return {"filas": filas, "conteo": dict(conteo), "tolerancia": tolerancia, "igv": igv,
+            "referencia_nombre": nombre_ref,
             "lista_al": fin_de_mes(mes), "hay_lista": bool(lista_mes)}
 
 
