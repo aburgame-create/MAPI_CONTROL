@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block encabezado %}Inicio{% endblock %}
+{% block acciones %}<a href="{% url 'tablero:indicadores' %}" role="button" class="outline">Indicadores por producto</a>{% endblock %}
+{% block contenido %}
+<p>Hola, {{ user.first_name|default:user.username }}. Mapi Control lee los Excel de ICON y Molitalia; las correcciones se siguen haciendo en ICON.</p>
+
+{% with r=respaldo %}
+<div class="aviso {{ r.nivel }}">
+  <strong>Respaldo:</strong> {{ r.texto }}
+  {% if r.ultimo_ok %} Último correcto: {{ r.ultimo_ok.fecha|date:"d/m/Y H:i" }}.{% endif %}
+  {% if r.fallo %}<br>El último intento falló el {{ r.fallo.fecha|date:"d/m/Y H:i" }}: {{ r.fallo.mensaje }}{% endif %}
+  {% if user.es_admin %} <a href="{% url 'core:respaldos' %}">Ver respaldos</a>{% endif %}
+  {% if user.es_admin and r.prueba_pendiente %}<br><strong>Toca probar un respaldo:</strong> {% if r.ultima_prueba %}la última prueba de restauración fue el {{ r.ultima_prueba.restauracion_probada_el|date:"d/m/Y" }}{% else %}todavía no se probó restaurar ningún respaldo{% endif %}. En Respaldos, pulsa «Probar» en el más reciente (no cambia nada).{% endif %}
+</div>
+{% endwith %}
+
+<div class="tablero">
+  {# RF-05 #}
+  <article class="bloque ancho">
+    <header><strong>Discrepancias</strong> {% if discrepancias.total %}<span class="estado rojo">{{ discrepancias.total }}</span>{% else %}<span class="estado verde">Nada pendiente</span>{% endif %}</header>
+    <ul class="lista-bloque">{% for b in discrepancias.bloques %}
+      <li><a href="{% url b.url %}?{{ b.query }}">{{ b.texto }}</a>
+        <span class="estado {% if b.grave %}rojo{% elif b.cantidad %}ambar{% else %}verde{% endif %}">{{ b.cantidad }}{% if b.grave %} · {{ b.grave }} a pérdida{% endif %}</span></li>
+    {% endfor %}</ul>
+  </article>
+
+  {# RF-04 #}
+  <article class="bloque">
+    <header><strong>Estado de cargas</strong> {% if cargas.faltan %}<span class="estado ambar">Faltan {{ cargas.faltan }}</span>{% else %}<span class="estado verde">Al día</span>{% endif %}</header>
+    <ul class="lista-bloque">{% for f in cargas.filas %}
+      <li><span>{{ f.tipo.nombre }}<br><small>{% if f.ultima %}{{ f.ultima.periodo_texto }} · subida el {{ f.ultima.confirmada|date:"d/m" }}{% else %}Nunca se subió{% endif %}{% if f.falta %} · falta: {{ f.falta }}{% endif %}</small></span>
+        <span class="estado {% if f.al_dia %}verde{% else %}ambar{% endif %}">{% if f.al_dia %}Al día{% else %}Falta{% endif %}</span></li>
+    {% endfor %}</ul>
+    <footer><a href="{% url 'cargas:historial' %}">Historial de cargas</a></footer>
+  </article>
+
+  {# RF-06 #}
+  {% if ver_ventas %}
+  <article class="bloque">
+    <header><strong>Ventas del mes</strong>{% if ventas %} · {{ ventas.mes|date:"F Y"|capfirst }}{% endif %}</header>
+    {% if ventas %}
+      <div class="cifras">
+        <div><small>Importe</small><h3>S/ {{ ventas.importe|floatformat:"0g" }}</h3>{% if ventas.importe_pct is not None %}<small class="{% if ventas.importe_pct < 0 %}baja{% else %}sube{% endif %}">{{ ventas.importe_pct|floatformat:1 }}% vs {{ ventas.mes_anterior|date:"F"|capfirst }}</small>{% endif %}</div>
+        <div><small>Peso</small><h3>{{ ventas.kg|floatformat:"0g" }} {% abbr "KG" %}</h3>{% if ventas.kg_pct is not None %}<small class="{% if ventas.kg_pct < 0 %}baja{% else %}sube{% endif %}">{{ ventas.kg_pct|floatformat:1 }}%</small>{% endif %}</div>
+      </div>
+      <small><strong>Más vendidos (S/):</strong></small>
+      <ol class="top">{% for d in ventas.productos %}<li>{{ d.p.nombre|truncatechars:34 }} <span>S/ {{ d.importe|floatformat:"0g" }}</span></li>{% endfor %}</ol>
+      <small><strong>Divisiones:</strong> {% for nombre, d in ventas.divisiones %}{{ nombre }} (S/ {{ d.importe|floatformat:"0g" }}){% if not forloop.last %}, {% endif %}{% endfor %}</small>
+      <footer><a href="{% url 'ventas:peso' %}">Peso vendido</a></footer>
+    {% else %}<p>Todavía no hay ventas cargadas.</p>{% endif %}
+  </article>
+  {% endif %}
+
+  {# RF-07 #}
+  <article class="bloque">
+    <header><strong>Bonificaciones</strong></header>
+    <div class="cifras"><div><small>Mecánicas vigentes hoy (Lima)</small><h3>{{ bonificaciones.vigentes_hoy }}</h3></div></div>
+    {% if bonificaciones.desde %}
+      <small>Del {{ bonificaciones.desde|date:"d/m" }} al {{ bonificaciones.hasta|date:"d/m/Y" }}:</small>
+      <ul class="lista-bloque">
+        <li>Se regaló más de lo posible <span class="estado {% if bonificaciones.de_mas %}rojo{% else %}verde{% endif %}">{{ bonificaciones.de_mas }}</span></li>
+        <li>Correspondía regalar y no hay entregas <span class="estado {% if bonificaciones.sin_entregas %}ambar{% else %}verde{% endif %}">{{ bonificaciones.sin_entregas }}</span></li>
+        <li>Dentro de lo posible <span class="estado verde">{{ bonificaciones.ok }}</span></li>
+      </ul>
+    {% else %}<p>Todavía no hay malla ni informe de bonificaciones.</p>{% endif %}
+    <footer><a href="{% url 'comercial:bonificaciones' %}">Ver el cruce</a> · <a href="{% url 'comercial:malla' %}">Ver la malla</a></footer>
+  </article>
+
+  {# RF-08 #}
+  <article class="bloque">
+    <header><strong>Precios</strong>{% if precios %} · lista del {{ precios.vigencia|date:"d/m/Y" }}{% endif %}</header>
+    {% if precios %}
+      <div class="cifras"><div><small>Subieron</small><h3>{{ precios.subieron }}</h3></div><div><small>Bajaron</small><h3>{{ precios.bajaron }}</h3></div></div>
+      {% if precios.mayores %}<small><strong>Mayores variaciones:</strong></small>
+      <ol class="top">{% for f in precios.mayores %}<li>{{ f.p.descripcion|truncatechars:30 }} <span class="estado {% if f.variacion > 0 %}rojo{% else %}verde{% endif %}">{{ f.variacion_pct|floatformat:1 }}%</span></li>{% endfor %}</ol>
+      {% else %}<small>Es la primera lista: todavía no hay con qué comparar.</small>{% endif %}
+    {% else %}<p>Todavía no hay listas de precios.</p>{% endif %}
+    <footer><a href="{% url 'comercial:precios' %}">Lista de precios</a></footer>
+  </article>
+
+  {# RF-09 #}
+  {% if ver_stock %}
+  <article class="bloque">
+    <header><strong>Stock que preocupa</strong>{% if stock %} · al {{ stock.referencia|date:"d/m/Y" }}{% endif %}</header>
+    {% if stock %}
+      <div class="cifras">
+        <div><small>Sin movimiento en {{ stock.config.dias_sin_movimiento }} días</small><h3><a href="{% url 'tablero:indicadores' %}?mes={{ stock.mes|date:'Y-m' }}&solo=sin_movimiento">{{ stock.sin_movimiento }}</a></h3></div>
+        <div><small>Menos de {{ stock.config.dias_pocos_inventario }} días de inventario</small><h3><a href="{% url 'tablero:indicadores' %}?mes={{ stock.mes|date:'Y-m' }}&solo=pocos_dias">{{ stock.pocos_dias }}</a></h3></div>
+      </div>
+      {% if stock.peores %}<ol class="top">{% for f in stock.peores %}<li>{{ f.p.nombre|truncatechars:32 }} <span class="estado rojo">{% if f.stock <= 0 %}agotado{% else %}{{ f.dias_inventario|floatformat:1 }} {% abbr "Días de inv." %}{% endif %}</span></li>{% endfor %}</ol>{% endif %}
+    {% else %}<p>Todavía no hay movimientos cargados.</p>{% endif %}
+    <footer><a href="{% url 'tablero:indicadores' %}">Indicadores por producto</a></footer>
+  </article>
+  {% endif %}
+</div>
+{% endblock %}

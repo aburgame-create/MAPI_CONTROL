@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Glosario{% endblock %}
+{% block encabezado %}Glosario de abreviaturas{% endblock %}
+{% block acciones %}{% if user.es_admin %}<a href="{% url 'catalogo:termino_nuevo' %}" role="button">+ Agregar término</a>{% endif %}{% endblock %}
+{% block contenido %}
+<p class="ayuda">En todas las pantallas, al pasar el cursor sobre una abreviatura subrayada verás su significado.</p>
+<form method="get" class="filtros">
+  <label>Buscar <input type="search" name="q" value="{{ q }}" placeholder="Ejemplo: caja"></label>
+  <div class="acciones"><button type="submit" class="secondary">Buscar</button></div>
+</form>
+<table class="striped">
+  <thead><tr><th>Abreviatura</th><th>Significa</th>{% if user.es_admin %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for t in terminos %}
+    <tr>
+      <td><strong>{{ t.abreviatura }}</strong></td>
+      <td>{{ t.significado }}</td>
+      {% if user.es_admin %}<td class="acciones-fila"><a href="{% url 'catalogo:termino_editar' t.pk %}" role="button" class="outline">Editar</a></td>{% endif %}
+    </tr>
+  {% empty %}
+    <tr><td colspan="3">No hay términos que coincidan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

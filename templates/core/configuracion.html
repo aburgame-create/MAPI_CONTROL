@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Configuración{% endblock %}
+{% block encabezado %}Configuración del sistema{% endblock %}
+{% block contenido %}
+<form method="post">
+  {% csrf_token %}
+  {% if form.errors or hojas.total_error_count %}<div class="aviso rojo">Revisa los campos marcados en rojo.</div>{% endif %}
+  <div class="grid">
+    <section>
+      <h3>Precios</h3>
+      {% for campo in form %}{% if campo.name == "tolerancia_precio_pct" or campo.name == "igv_pct" %}
+        <label>{{ campo.label }} {{ campo }}
+          {% if campo.errors %}<ul class="errorlist">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+          {% if campo.help_text %}<small class="ayuda">{{ campo.help_text }}</small>{% endif %}</label>
+      {% endif %}{% endfor %}
+    </section>
+    <section>
+      <h3>Indicadores de stock</h3>
+      {% for campo in form %}{% if campo.name == "dias_sin_movimiento" or campo.name == "dias_pocos_inventario" or campo.name == "dias_sugerir_inactivo" %}
+        <label>{{ campo.label }} {{ campo }}
+          {% if campo.errors %}<ul class="errorlist">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</label>
+      {% endif %}{% endfor %}
+    </section>
+  </div>
+
+  <h3>Respaldos</h3>
+  <div class="grid">
+    {% for campo in form %}{% if campo.name == "carpeta_respaldos" or campo.name == "dias_conservar_respaldos" %}
+      <label>{{ campo.label }} {{ campo }}
+        {% if campo.errors %}<ul class="errorlist">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        {% if campo.help_text %}<small class="ayuda">{{ campo.help_text }}</small>{% endif %}</label>
+    {% endif %}{% endfor %}
+  </div>
+
+  <h3>Hojas de las listas de precios de Molitalia</h3>
+  <p class="ayuda">Marca si el precio de cada hoja ya incluye {% abbr "IGV" %} y cuál es la que aplica a Mapi. La última fila vacía sirve para agregar una hoja nueva.</p>
+  {{ hojas.management_form }}
+  {% if hojas.non_form_errors %}<div class="aviso rojo">{{ hojas.non_form_errors }}</div>{% endif %}
+  <div class="tabla-ancha">
+  <table>
+    <thead><tr><th>Hoja</th><th>La lista incluye IGV</th><th>Aplica a Mapi</th></tr></thead>
+    <tbody>
+    {% for f in hojas %}
+      <tr>
+        <td>{{ f.id }}{{ f.nombre }}{% if f.nombre.errors %}<ul class="errorlist">{% for e in f.nombre.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+        <td>{{ f.incluye_igv }}</td>
+        <td>{{ f.usar }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <br>
+  <button type="submit">Guardar configuración</button>
+</form>
+{% endblock %}

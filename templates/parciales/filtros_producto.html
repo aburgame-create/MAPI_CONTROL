@@ -1,0 +1,4 @@
+<label>Buscar <input type="search" name="q" value="{{ fp.q }}" placeholder="Código, nombre o marca"></label>
+<label>División <select name="division"><option value="">Todas</option>{% for d in op_divisiones %}<option {% if fp.division == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+<label>Familia <select name="familia"><option value="">Todas</option>{% for d in op_familias %}<option {% if fp.familia == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+<label>Marca <select name="marca"><option value="">Todas</option>{% for m in op_marcas %}<option value="{{ m.pk }}" {% if fp.marca == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}</option>{% endfor %}</select></label>

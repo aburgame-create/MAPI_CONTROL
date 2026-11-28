@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Malla de bonificaciones{% endblock %}
+{% block encabezado %}Malla de bonificaciones{% if desde %} · {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% endif %}{% endblock %}
+{% block acciones %}{% if desde %}<a href="{% url 'comercial:bonificaciones' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" role="button">Ver el cruce</a>{% endif %}{% endblock %}
+{% block contenido %}
+{% if not desde %}
+  <div class="aviso ambar">Todavía no hay ninguna malla cargada. Súbela en «Subir archivo».</div>
+{% else %}
+<form method="get" class="filtros">
+  <label>Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <label>Buscar <input type="search" name="q" value="{{ buscar }}" placeholder="DTS, código o producto"></label>
+  <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
+</form>
+<p class="ayuda">{{ filas|length }} mecánica{{ filas|length|pluralize }}.</p>
+<div class="tabla-ancha" data-tabla="malla"><table class="striped">
+  <thead><tr><th>Mecánica</th><th>Estado</th><th>Ciudad</th><th>Inicio</th><th>Fin</th><th>Categoría</th><th>Códigos de compra</th><th>Por la compra de</th><th class="num">Cantidad</th><th>Códigos de regalo</th><th>Se regala</th><th class="num">Cantidad</th></tr></thead>
+  <tbody>{% for m in filas %}
+    <tr><td>{{ m.codigo }}</td><td>{{ m.estado }}</td><td>{{ m.ciudad }}</td><td>{{ m.inicio|date:"d/m/Y" }}</td><td>{{ m.fin|date:"d/m/Y" }}</td><td>{{ m.categoria }}</td>
+      <td>{{ m.codigos_compra|join:" / " }}</td><td>{{ m.descripcion_compra|truncatechars:60 }}</td><td class="num">{{ m.cantidad|floatformat:"-2" }} {% abbr m.unidad %}</td>
+      <td>{{ m.codigos_regalo|join:" / " }}</td><td>{{ m.descripcion_regalo|truncatechars:60 }}</td><td class="num">{{ m.cantidad_regalo|floatformat:"-2" }} {% abbr m.unidad_regalo %}</td></tr>
+  {% empty %}<tr><td colspan="12">No hay mecánicas con ese filtro.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

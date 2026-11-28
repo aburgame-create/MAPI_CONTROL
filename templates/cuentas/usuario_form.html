@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block encabezado %}{{ titulo }}{% endblock %}
+{% block contenido %}
+<form method="post" class="angosto">
+  {% csrf_token %}
+  {% include "parciales/form.html" %}
+  <details>
+    <summary class="ayuda">¿Qué puede hacer cada rol?</summary>
+    <ul class="ayuda">
+      <li><strong>Administrador:</strong> todo, incluidos usuarios, auditoría, configuración y respaldos.</li>
+      <li><strong>Operaciones:</strong> ve todo, sube cargas y edita productos.</li>
+      <li><strong>Ventas y peso:</strong> inicio, productos, peso vendido, bonificaciones y precios; sube ventas y bonificaciones.</li>
+      <li><strong>Consulta:</strong> solo ver y exportar.</li>
+    </ul>
+  </details>
+  <div class="grid">
+    <button type="submit">Guardar</button>
+    <a href="{% url 'cuentas:usuarios' %}" role="button" class="secondary outline">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

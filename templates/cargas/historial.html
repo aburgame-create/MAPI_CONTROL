@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Historial de cargas{% endblock %}
+{% block encabezado %}Historial de cargas{% endblock %}
+{% block acciones %}<a href="{% url 'cargas:subir' %}" role="button">Subir archivo</a>{% endblock %}
+{% block contenido %}
+<form method="get" class="filtros">
+  <label>Buscar <input type="search" name="q" value="{{ buscar }}" placeholder="Archivo, usuario o número de carga"></label>
+  <label>Tipo
+    <select name="tipo"><option value="">Todos</option>
+      {% for t in tipos %}<option value="{{ t.clave }}" {% if t.clave == filtro_tipo %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Estado
+    <select name="estado"><option value="">Todos</option>
+      {% for v, t in estados %}<option value="{{ v }}" {% if v == filtro_estado %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <div class="acciones"><button type="submit" class="secondary">Filtrar</button></div>
+</form>
+<div class="tabla-ancha" data-tabla="historial-cargas">
+<table class="striped">
+  <thead><tr><th>Carga</th><th>Tipo</th><th>Periodo de los datos</th><th>Subida</th><th>Usuario</th><th>Estado</th><th class="num">Filas</th><th class="num">Rechazadas</th><th class="num">Productos nuevos</th><th>Archivo</th></tr></thead>
+  <tbody>
+  {% for c in pagina %}
+    <tr>
+      <td><a href="{% url 'cargas:detalle' c.pk %}">N.º {{ c.pk }}</a></td>
+      <td>{{ c.nombre_tipo }}</td>
+      <td>{{ c.periodo_texto }}</td>
+      <td>{{ c.confirmada|date:"d/m/Y H:i" }}</td>
+      <td>{{ c.usuario.nombre_visible }}</td>
+      <td>{% if c.estado == "vigente" %}<span class="estado verde">Vigente</span>{% elif c.estado == "reemplazada" %}<span class="estado ambar">Reemplazada</span>{% else %}<span class="estado rojo">Anulada</span>{% endif %}</td>
+      <td class="num">{{ c.filas_nuevas|add:c.filas_reemplazadas }}</td>
+      <td class="num">{{ c.filas_rechazadas }}</td>
+      <td class="num">{{ c.productos_nuevos }}</td>
+      <td>{{ c.nombre_archivo }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="10">Todavía no hay cargas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pagina.has_other_pages %}
+<nav>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{{ consulta }}&pagina={{ pagina.previous_page_number }}">← Anterior</a></li>{% endif %}
+    <li>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</li>
+    {% if pagina.has_next %}<li><a href="?{{ consulta }}&pagina={{ pagina.next_page_number }}">Siguiente →</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

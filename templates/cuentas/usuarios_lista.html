@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block encabezado %}Usuarios{% endblock %}
+{% block acciones %}<a href="{% url 'cuentas:usuario_crear' %}" role="button">+ Nuevo usuario</a>{% endblock %}
+{% block contenido %}
+<form method="get" class="filtros">
+  <label>Buscar
+    <input type="search" name="q" value="{{ q }}" placeholder="Usuario o nombre">
+  </label>
+  <div class="acciones"><button type="submit" class="secondary">Buscar</button></div>
+</form>
+<div class="tabla-ancha" data-tabla="usuarios">
+<table class="striped">
+  <thead>
+    <tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr>
+  </thead>
+  <tbody>
+  {% for u in usuarios %}
+    <tr>
+      <td><strong>{{ u.username }}</strong></td>
+      <td>{{ u.get_full_name|default:"—" }}</td>
+      <td>{{ u.get_rol_display }}</td>
+      <td>
+        {% if not u.is_active %}<span class="estado rojo">Desactivado</span>
+        {% elif u.esta_bloqueado %}<span class="estado ambar">Bloqueado hasta {{ u.bloqueado_hasta|time:"H:i" }}</span>
+        {% elif u.debe_cambiar_clave %}<span class="estado ambar">Debe cambiar contraseña</span>
+        {% else %}<span class="estado verde">Activo</span>{% endif %}
+      </td>
+      <td>{{ u.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td>
+      <td class="acciones-fila">
+        <a href="{% url 'cuentas:usuario_editar' u.pk %}" role="button" class="outline">Editar</a>
+        <a href="{% url 'cuentas:usuario_clave' u.pk %}" role="button" class="outline secondary">Restablecer contraseña</a>
+        {% if u.esta_bloqueado %}
+          <form method="post" action="{% url 'cuentas:usuario_desbloquear' u.pk %}">{% csrf_token %}
+            <button type="submit" class="outline contrast">Desbloquear</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">No hay usuarios que coincidan.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

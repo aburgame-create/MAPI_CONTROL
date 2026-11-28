@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}Carga {{ carga.pk }}{% endblock %}
+{% block encabezado %}Carga N.º {{ carga.pk }}: {{ carga.nombre_tipo }}{% endblock %}
+{% block acciones %}<a href="{% url 'cargas:descargar' carga.pk %}" role="button" class="outline">Descargar Excel original</a>{% endblock %}
+{% block contenido %}
+{% if carga.estado == "vigente" %}<div class="aviso verde">Vigente: sus datos son los que se usan para el {{ carga.periodo_texto }}.</div>
+{% elif carga.estado == "reemplazada" %}<div class="aviso ambar">Reemplazada por {% for r in reemplazada_por %}<a href="{% url 'cargas:detalle' r.pk %}">la carga {{ r.pk }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}. Sus datos ya no cuentan.</div>
+{% else %}<div class="aviso rojo">Anulada el {{ carga.anulada|date:"d/m/Y H:i" }} por {{ carga.anulada_por.nombre_visible }}. Motivo: {{ carga.motivo_anulacion }}</div>{% endif %}
+
+<table>
+  <tbody>
+    <tr><th>Archivo</th><td>{{ carga.nombre_archivo }}</td></tr>
+    <tr><th>Huella (SHA-256)</th><td><code>{{ carga.huella }}</code></td></tr>
+    <tr><th>Periodo de los datos</th><td>{{ carga.periodo_texto }} <small class="ayuda">({{ carga.periodo_origen }})</small></td></tr>
+    <tr><th>Subida por</th><td>{{ carga.usuario.nombre_visible }} el {{ carga.confirmada|date:"d/m/Y H:i" }}</td></tr>
+    <tr><th>Filas</th><td>{{ carga.filas_leidas }} leídas · {{ carga.filas_nuevas }} nuevas · {{ carga.filas_reemplazadas }} reemplazaron datos · {{ carga.filas_rechazadas }} rechazadas · {{ carga.productos_nuevos }} productos nuevos</td></tr>
+    {% if reemplaza %}<tr><th>Reemplazó a</th><td>{% for r in reemplaza %}<a href="{% url 'cargas:detalle' r.pk %}">carga {{ r.pk }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
+  </tbody>
+</table>
+
+{% for a in carga.avisos %}<div class="aviso ambar">{{ a }}</div>{% endfor %}
+
+{% with v=carga.vista_previa %}
+  {% if v.rechazadas %}
+  <details><summary>Filas rechazadas ({{ carga.filas_rechazadas }})</summary>
+    <table class="striped"><thead><tr><th>Fila</th><th>Motivo</th></tr></thead>
+      <tbody>{% for r in v.rechazadas %}<tr><td>{{ r.fila }}</td><td>{{ r.motivo }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+  {% if v.reemplazos_con_cambio %}
+  <details><summary>Cantidades que cambiaron frente a la carga anterior ({{ v.reemplazos_con_cambio|length }})</summary>
+    <div class="tabla-ancha"><table class="striped"><thead><tr><th>Producto</th><th>Bodega</th><th class="num">Antes</th><th class="num">Ahora</th></tr></thead>
+      <tbody>{% for r in v.reemplazos_con_cambio %}<tr><td>{{ r.codigo }} - {{ r.nombre }}</td><td>{{ r.bodega }}</td><td class="num">{{ r.antes }}</td><td class="num">{{ r.despues }}</td></tr>{% endfor %}</tbody></table></div>
+  </details>
+  {% endif %}
+  {% if v.cambios_productos %}
+  <details><summary>Cambios en productos ({{ v.cambios_productos|length }})</summary>
+    <div class="tabla-ancha"><table class="striped"><thead><tr><th>Código</th><th>Qué pasó</th><th>Antes</th><th>Ahora</th></tr></thead>
+      <tbody>{% for c in v.cambios_productos %}<tr><td>{{ c.codigo }}</td><td>{{ c.accion|capfirst }}</td>
+        <td>{% for k, val in c.antes.items %}<small>{{ k }}: {{ val }}</small><br>{% endfor %}</td>
+        <td>{% for k, val in c.despues.items %}<small>{{ k }}: {{ val }}</small><br>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>
+  </details>
+  {% endif %}
+{% endwith %}
+
+{% if carga.estado == "vigente" and user.es_admin %}
+<article>
+  <header><strong>Anular esta carga</strong></header>
+  <p>Sus datos dejarán de contar. Si reemplazó a otra carga del mismo periodo, esa vuelve a estar vigente. Nada se borra.</p>
+  <form method="post" action="{% url 'cargas:anular' carga.pk %}" data-confirmar="¿Seguro que quieres anular la carga {{ carga.pk }}?">
+    {% csrf_token %}
+    {% include "parciales/form.html" with form=form_anular %}
+    <button type="submit" class="contrast">Anular carga</button>
+  </form>
+</article>
+{% endif %}
+<a href="{% url 'cargas:historial' %}">← Volver al historial</a>
+{% endblock %}

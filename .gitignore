@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Mapi Control: los datos viven fuera del repositorio (C:\MapiControl\datos),
+# pero por si acaso nunca se sube ninguna base de datos, respaldo ni secreto.
+secret_key.txt
+respaldos/
+media/
+archivos/
+datos/
+staticfiles/
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3.bak
+.env
+!.env.ejemplo

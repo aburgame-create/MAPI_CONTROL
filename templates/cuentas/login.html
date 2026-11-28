@@ -1,0 +1,15 @@
+{% extends "base_simple.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block contenido %}
+<h1>Mapi Control</h1>
+<p class="sub">Distribución Mapi S.A.C.</p>
+<article>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "parciales/form.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Entrar</button>
+  </form>
+  <small class="ayuda">¿Olvidaste tu contraseña? Pide al administrador que la restablezca.</small>
+</article>
+{% endblock %}

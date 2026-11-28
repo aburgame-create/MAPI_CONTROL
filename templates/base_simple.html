@@ -1,0 +1,17 @@
+{% load static %}<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Mapi Control{% endblock %} · Mapi Control</title>
+  <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/mapi.css' %}">
+</head>
+<body>
+  <main class="caja-login">
+    {% include "parciales/mensajes.html" %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <script src="{% static 'js/mapi.js' %}"></script>
+</body>
+</html>

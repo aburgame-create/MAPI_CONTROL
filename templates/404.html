@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}No encontrado{% endblock %}
+{% block encabezado %}Página no encontrada{% endblock %}
+{% block contenido %}
+<div class="aviso ambar">La dirección que escribiste no existe o el dato fue movido.</div>
+<a href="{% url 'core:inicio' %}" role="button">Volver al inicio</a>
+{% endblock %}

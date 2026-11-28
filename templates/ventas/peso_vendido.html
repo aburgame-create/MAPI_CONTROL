@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Peso vendido{% endblock %}
+{% block encabezado %}Peso vendido{% if mes %} · {{ mes|date:"F Y"|capfirst }}{% endif %}{% endblock %}
+{% block acciones %}{% if datos %}
+  <a href="{% url 'ventas:excel_ana' %}?mes={{ mes|date:'Y-n' }}" role="button">Descargar Excel con PESO</a>
+  <a href="?{{ request.GET.urlencode }}{% if not request.GET.mes %}&mes={{ mes|date:'Y-n' }}{% endif %}&exportar=productos" role="button" class="outline">Exportar por producto</a>
+{% endif %}{% endblock %}
+{% block contenido %}
+{% if not meses %}
+  <div class="aviso ambar">Todavía no hay ventas cargadas. Sube el informe de ventas del mes de ICON en «Subir archivo».</div>
+{% else %}
+<form method="get" class="filtros">
+  <label>Mes <select name="mes">{% for m in meses %}<option value="{{ m|date:'Y-n' }}" {% if m == mes %}selected{% endif %}>{{ m|date:"F Y"|capfirst }}</option>{% endfor %}</select></label>
+  {% include "parciales/filtros_producto.html" %}
+  <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
+</form>
+
+{% if filtrado %}<div class="aviso ambar">Totales filtrados. El Excel para Ana siempre trae el mes completo.</div>{% endif %}
+{% with t=datos.total %}
+<div class="tarjetas">
+  <article><header>Peso vendido</header><h2>{{ t.kg|floatformat:"3g" }} {% abbr "KG" %}</h2></article>
+  <article><header>Importe vendido</header><h2>S/ {{ t.importe|floatformat:"2g" }}</h2></article>
+  <article><header>Unidades vendidas</header><h2>{{ t.unidades|floatformat:"0g" }}</h2></article>
+  <article {% if datos.pendientes %}class="pendiente"{% endif %}><header>{% if datos.pendientes %}<span class="estado ambar">Productos sin peso</span>{% else %}<span class="estado verde">Todos con peso</span>{% endif %}</header><h2>{{ datos.pendientes|length }}</h2><small>{{ t.unidades_sin_peso|floatformat:"0g" }} unidades sin peso</small></article>
+</div>
+{% endwith %}
+
+{% if datos.pendientes %}
+<h3>Pesos pendientes</h3>
+<p class="ayuda">Estos productos se vendieron pero su peso por unidad no se pudo leer del nombre. Escríbelo en kilos (ejemplo: 0.900 para 900 g); se guarda para los meses siguientes.</p>
+<div class="tabla-ancha"><table class="striped">
+  <thead><tr><th>Producto</th><th class="num">Unidades vendidas</th><th>Peso por unidad (kg)</th></tr></thead>
+  <tbody>{% for d in datos.pendientes %}
+    <tr><td><a href="{% url 'productos:detalle' d.p.pk %}">{{ d.p.codigo }} {{ d.p.nombre }}</a></td>
+      <td class="num">{{ d.unidades|floatformat:"0g" }}</td>
+      <td><form method="post" action="{% url 'ventas:guardar_peso' %}" class="acciones-fila" style="align-items:center">{% csrf_token %}
+        <input type="hidden" name="producto" value="{{ d.p.pk }}"><input type="hidden" name="mes" value="{{ mes|date:'Y-n' }}">
+        <input type="number" name="peso" step="0.0001" min="0.0001" max="5000" required style="margin:0;max-width:140px" aria-label="Peso de {{ d.p.codigo }}">
+        <button type="submit" class="outline">Guardar</button></form></td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+
+<div class="grid">
+  <section>
+    <h3>Por división</h3>
+    <table class="striped"><thead><tr><th>División</th><th class="num">{% abbr "KG" %}</th><th class="num">Importe (S/)</th></tr></thead>
+      <tbody>{% for nombre, d in datos.divisiones %}<tr><td>{{ nombre }}</td><td class="num">{{ d.kg|floatformat:"3g" }}</td><td class="num">{{ d.importe|floatformat:"2g" }}</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section>
+    <h3>Por vendedor</h3>
+    <div class="tabla-ancha" style="max-height:420px"><table class="striped"><thead><tr><th>Vendedor</th><th class="num">{% abbr "KG" %}</th><th class="num">Importe (S/)</th><th class="num">Filas sin peso</th></tr></thead>
+      <tbody>{% for nombre, d in datos.vendedores %}<tr><td>{{ nombre }}</td><td class="num">{{ d.kg|floatformat:"3g" }}</td><td class="num">{{ d.importe|floatformat:"2g" }}</td><td class="num">{{ d.sin_peso|default:"" }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+</div>
+
+<h3>Por producto</h3>
+<div class="tabla-ancha" data-tabla="peso-productos"><table class="striped">
+  <thead><tr><th>Producto</th><th>División</th><th class="num">Unidades</th><th class="num">Peso por unidad (kg)</th><th>Origen del peso</th><th class="num">Peso vendido (kg)</th><th class="num">Importe (S/)</th></tr></thead>
+  <tbody>{% for d in datos.productos %}
+    <tr><td><a href="{% url 'productos:detalle' d.p.pk %}">{{ d.p.codigo }} {{ d.p.nombre }}</a></td><td>{{ d.division }}</td>
+      <td class="num">{{ d.unidades|floatformat:"0g" }}</td>
+      <td class="num">{{ d.p.peso_unitario_kg|floatformat:4|default:"—" }}</td>
+      <td>{% if d.p.peso_origen == "nombre" %}<span class="estado ambar">Del nombre (sugerido)</span>{% else %}{{ d.p.get_peso_origen_display|default:"—" }}{% endif %}</td>
+      <td class="num">{% if d.kg is not None %}{{ d.kg|floatformat:"3g" }}{% else %}<span class="estado ambar">falta peso</span>{% endif %}</td>
+      <td class="num">{{ d.importe|floatformat:"2g" }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

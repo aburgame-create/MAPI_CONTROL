@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Precios{% endblock %}
+{% block encabezado %}Lista de precios Molitalia{% if vigencia %} · vigente al {{ vigencia|date:"d/m/Y" }}{% endif %}{% endblock %}
+{% block acciones %}{% if vigencia %}
+  <a href="{% url 'comercial:verificacion' %}" role="button">Verificar precios vendidos</a>
+  <a href="?{{ request.GET.urlencode }}&exportar=1" role="button" class="outline">Exportar a Excel</a>
+{% endif %}{% endblock %}
+{% block contenido %}
+{% if not vigencias %}
+  <div class="aviso ambar">Todavía no hay listas de precios. Sube las listas de Molitalia (Confites; Fanny, avenas y tomates; Mascotas) en «Subir archivo». Se lee la hoja que en Configuración figura como «la que aplica a Mapi» (DIM LIMA).</div>
+{% else %}
+<form method="get" class="filtros">
+  <label>Lista vigente al <select name="vigencia">{% for v in vigencias %}<option value="{{ v|date:'Y-m-d' }}" {% if v == vigencia %}selected{% endif %}>{{ v|date:"d/m/Y" }}</option>{% endfor %}</select></label>
+  <label>Buscar <input type="search" name="q" value="{{ buscar }}" placeholder="Código o descripción"></label>
+  <label>Categoría <select name="categoria"><option value="">Todas</option>{% for c in categorias %}<option {% if c == categoria %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <label>División <select name="division"><option value="">Todas</option>{% for d in op_divisiones %}<option {% if fp.division == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+  <label>Familia <select name="familia"><option value="">Todas</option>{% for d in op_familias %}<option {% if fp.familia == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+  <label>Marca <select name="marca"><option value="">Todas</option>{% for m in op_marcas %}<option value="{{ m.pk }}" {% if fp.marca == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}</option>{% endfor %}</select></label>
+  <label>Mostrar <select name="solo">
+    <option value="">Todos</option>
+    <option value="cambio" {% if solo == "cambio" %}selected{% endif %}>Solo los que cambiaron</option>
+    <option value="revisar" {% if solo == "revisar" %}selected{% endif %}>Unidades por revisar</option>
+  </select></label>
+  <div class="acciones"><button type="submit" class="secondary">Filtrar</button></div>
+</form>
+
+{% if resumen %}
+<div class="tarjetas">
+  <article><header>Subieron</header><h2>{{ resumen.subieron }}</h2><small>frente a la lista anterior</small></article>
+  <article><header>Bajaron</header><h2>{{ resumen.bajaron }}</h2><small>frente a la lista anterior</small></article>
+  <article><header>Sin cambio</header><h2>{{ resumen.iguales }}</h2></article>
+  <article><header>Mayores variaciones</header>
+    {% for f in resumen.mayores %}<small>{{ f.p.codigo }} {{ f.p.descripcion|truncatechars:28 }}: <strong>{{ f.variacion_pct|floatformat:1 }}%</strong></small><br>{% empty %}<small>Es la primera lista: todavía no hay con qué comparar.</small>{% endfor %}
+  </article>
+</div>
+{% endif %}
+
+<p class="ayuda">Los precios de la lista vienen por unidad de venta ({% abbr "CAJ" %}, {% abbr "DP" %}, {% abbr "BOL" %}, {% abbr "UN" %}). Para compararlos con ICON se dividen entre las unidades que trae esa presentación, usando el factor de empaque del producto (o el nombre si el producto aún no está en ICON).</p>
+
+<div class="tabla-ancha" data-tabla="precios"><table class="striped">
+  <thead><tr><th>Producto</th><th>Categoría</th><th>Vigente desde</th><th>Unidad de venta</th><th class="num">Unidades</th>
+    <th class="num">Precio unidad de venta</th><th class="num">Por unidad con IGV</th><th class="num">Por unidad sin IGV</th>
+    <th class="num">Sugerido por unidad</th><th class="num">Anterior por unidad</th><th class="num">Variación S/</th><th class="num">Variación %</th></tr></thead>
+  <tbody>{% for f in filas %}
+    <tr><td>{% if f.producto %}<a href="{% url 'productos:detalle' f.producto.pk %}">{{ f.p.codigo }} {{ f.p.descripcion }}</a>{% else %}{{ f.p.codigo }} {{ f.p.descripcion }} <span class="estado ambar">no está en ICON</span>{% endif %}</td>
+      <td>{{ f.p.categoria }}</td><td>{{ f.p.vigencia|date:"d/m/Y" }}</td><td>{% abbr f.p.unidad_venta %}</td>
+      <td class="num">{{ f.p.unidades_presentacion }}{% if f.p.unidades_origen == "revisar" %} <span class="estado ambar">revisar</span>{% elif f.p.unidades_origen == "nombre" %} <span class="estado ambar" title="Leído del nombre">nombre</span>{% endif %}</td>
+      <td class="num">{{ f.p.precio|floatformat:"2g" }}</td><td class="num">{{ f.unitario|floatformat:"4g" }}</td><td class="num">{{ f.unitario_sin_igv|floatformat:"4g" }}</td>
+      <td class="num">{{ f.sugerido|floatformat:"4g"|default:"—" }}</td>
+      <td class="num">{% if f.anterior is not None %}{{ f.anterior|floatformat:"4g" }} <small>({{ f.anterior_vigencia|date:"d/m/Y" }})</small>{% else %}—{% endif %}</td>
+      <td class="num">{% if f.variacion %}<span class="estado {% if f.variacion > 0 %}rojo{% else %}verde{% endif %}">{{ f.variacion|floatformat:"4g" }}</span>{% elif f.variacion is not None %}0{% endif %}</td>
+      <td class="num">{% if f.variacion_pct is not None %}{{ f.variacion_pct|floatformat:2 }}%{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="12">Ningún producto con esos filtros.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

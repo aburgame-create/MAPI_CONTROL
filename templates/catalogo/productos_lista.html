@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Productos{% endblock %}
+{% block encabezado %}Productos{% endblock %}
+{% block acciones %}<a href="?{{ consulta }}&exportar=excel" role="button" class="outline">Exportar a Excel</a>{% endblock %}
+{% block contenido %}
+<form method="get" class="filtros">
+  <label>Buscar <input type="search" name="q" value="{{ f.q }}" placeholder="Código, nombre o marca"></label>
+  <label>Estado
+    <select name="estado">{% for v, t in estados %}<option value="{{ v }}" {% if v == f.estado %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  </label>
+  <label>Marca
+    <select name="marca"><option value="">Todas</option><option value="sin" {% if f.marca == "sin" %}selected{% endif %}>Sin marca</option>
+      {% for m in marcas %}<option value="{{ m.pk }}" {% if f.marca == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}</option>{% endfor %}</select>
+  </label>
+  <label>Bodega (con stock)
+    <select name="bodega"><option value="">Todas</option>
+      {% for b in bodegas %}<option value="{{ b.codigo }}" {% if f.bodega == b.codigo %}selected{% endif %}>{{ b.nombre_corto }}</option>{% endfor %}</select>
+  </label>
+  {% if divisiones %}<label>División
+    <select name="division"><option value="">Todas</option>{% for d in divisiones %}<option {% if f.division == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>{% endif %}
+  {% if familias %}<label>Familia
+    <select name="familia"><option value="">Todas</option>{% for d in familias %}<option {% if f.familia == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>{% endif %}
+  <div class="acciones"><button type="submit" class="secondary">Filtrar</button><a href="{% url 'productos:lista' %}" role="button" class="outline secondary">Limpiar</a></div>
+</form>
+
+<p class="ayuda">{{ pagina.paginator.count }} producto{{ pagina.paginator.count|pluralize }}.
+  {% if fecha_stock %}Stock de ICON al {{ fecha_stock|date:"d/m/Y" }}.{% else %}Todavía no hay stock cargado: sube el consolidado de ICON en «Subir archivo».{% endif %}
+  Cantidades en {% abbr "CAJ" %} | {% abbr "PIC" %} | {% abbr "UN" %}; si el {% abbr "Factor" %} está por revisar solo se muestra el total.</p>
+
+{% if f.estado == "sugeridos" %}
+  <div class="aviso info">Productos con 1 unidad o menos en el último stock. Revísalos y marca los que ya no se trabajan; en ICON siguen igual.</div>
+{% endif %}
+
+<form method="post" action="{% url 'productos:marcar_inactivos' %}" id="form-inactivos">{% csrf_token %}</form>
+<div class="tabla-ancha" data-tabla="productos">
+<table class="striped">
+  <thead>
+    <tr>
+      <th>Producto</th><th>División</th><th>Familia</th><th>Marca</th><th>{% abbr "Factor" %}</th><th>Peso {% abbr "KG" %}</th><th>Estado</th>
+      {% for b in bodegas %}<th class="num">{{ b.nombre_corto }} {% abbr "CAJ" %}</th><th class="num">{{ b.nombre_corto }} {% abbr "PIC" %}</th><th class="num">{{ b.nombre_corto }} {% abbr "UN" %}</th>{% endfor %}
+      <th class="num">Total {% abbr "UN" %}</th>
+      {% if f.estado == "sugeridos" and puede_inactivar %}<th>Inactivar</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for fila in filas %}{% with p=fila.p %}
+    <tr>
+      <td><a href="{% url 'productos:detalle' p.pk %}"><strong>{{ p.codigo }}</strong> {{ p.nombre }}</a></td>
+      <td>{{ p.division|default:"—" }}</td>
+      <td>{{ p.familia|default:"—" }}</td>
+      <td>{% if p.marca %}{{ p.marca.nombre }}{% if p.marca_origen == "nombre" %} <small class="ayuda">(sugerida)</small>{% endif %}{% else %}<span class="estado ambar">Sin marca</span>{% endif %}</td>
+      <td class="num">{{ p.factor_caja|default:"—" }}{% if p.factor_revisar %} <span class="estado ambar">revisar</span>{% endif %}</td>
+      <td class="num">{% if p.peso_unitario_kg %}{{ p.peso_unitario_kg|floatformat:3 }}{% else %}<span class="estado ambar">falta</span>{% endif %}</td>
+      <td>{% if p.inactivo_mapi %}<span class="estado rojo">Inactivo</span>{% else %}<span class="estado verde">Activo</span>{% endif %}</td>
+      {% for c in fila.stock %}
+        <td class="num">{% if c.cajas is not None %}{{ c.cajas|floatformat:"0g" }}{% endif %}</td>
+        <td class="num">{% if c.picos is not None %}{{ c.picos|floatformat:"0g" }}{% endif %}</td>
+        <td class="num">{% if c.unidades is not None %}{{ c.unidades|floatformat:"0g" }}{% endif %}</td>
+      {% endfor %}
+      <td class="num"><strong>{{ fila.total|floatformat:"0g" }}</strong></td>
+      {% if f.estado == "sugeridos" and puede_inactivar %}<td><input type="checkbox" name="producto" value="{{ p.pk }}" form="form-inactivos" aria-label="Inactivar {{ p.codigo }}"></td>{% endif %}
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="20">No hay productos con esos filtros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if f.estado == "sugeridos" and puede_inactivar and filas %}
+  <br><button type="submit" form="form-inactivos" data-confirmar="¿Marcar los productos elegidos como inactivos en Mapi?">Marcar elegidos como inactivos en Mapi</button>
+{% endif %}
+{% if pagina.has_other_pages %}
+<nav><ul>
+  {% if pagina.has_previous %}<li><a href="?{{ consulta }}&pagina={{ pagina.previous_page_number }}">← Anterior</a></li>{% endif %}
+  <li>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</li>
+  {% if pagina.has_next %}<li><a href="?{{ consulta }}&pagina={{ pagina.next_page_number }}">Siguiente →</a></li>{% endif %}
+</ul></nav>
+{% endif %}
+{% endblock %}

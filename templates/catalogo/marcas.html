@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Marcas{% endblock %}
+{% block encabezado %}Marcas{% endblock %}
+{% block contenido %}
+<p>ICON tiene muchas marcas pequeñas (por ejemplo «MIMASKOT GATOS» y «MIMASKOT ADULTOS»). Asocia cada una, una sola vez, a su marca general;
+los productos la heredan y los productos nuevos también. Una marca escrita a mano en un producto no se cambia.</p>
+{% if sin_grupo %}<div class="aviso ambar">{{ sin_grupo }} producto(s) no traen marca en ICON. Asígnales la marca desde la ficha de cada producto (filtro «Sin marca» en Productos).</div>{% endif %}
+
+<form method="post">{% csrf_token %}
+  <button type="submit" name="aceptar_sugerencias" value="1" class="secondary" data-confirmar="¿Asignar la marca sugerida a todas las marcas de ICON que no tienen una?">Aceptar todas las sugerencias pendientes</button>
+</form>
+
+<datalist id="marcas-existentes">{% for m in marcas %}<option value="{{ m.nombre }}">{% endfor %}</datalist>
+<div class="tabla-ancha" data-tabla="marcas">
+<table class="striped">
+  <thead><tr><th>Marca de ICON</th><th class="num">Productos</th><th>Marca general</th></tr></thead>
+  <tbody>
+  {% for fila in filas %}{% with g=fila.g %}
+    <tr>
+      <td><strong>{{ g.nombre }}</strong> <small class="ayuda">{{ g.codigo }}</small></td>
+      <td class="num">{{ g.n }}</td>
+      <td>
+        <form method="post" class="acciones-fila" style="align-items:center">{% csrf_token %}
+          <input type="hidden" name="grupo" value="{{ g.pk }}">
+          <input type="text" name="marca" value="{{ g.marca.nombre|default:fila.sugerida }}" list="marcas-existentes" maxlength="60" style="margin:0;max-width:220px" aria-label="Marca de {{ g.nombre }}">
+          <button type="submit" class="outline">{% if g.marca %}Cambiar{% else %}Guardar{% endif %}</button>
+          {% if not g.marca %}<span class="estado ambar">sugerida</span>{% endif %}
+        </form>
+      </td>
+    </tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="3">Todavía no hay marcas de ICON: sube primero el stock consolidado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

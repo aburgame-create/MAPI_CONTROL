@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}Auditoría{% endblock %}
+{% block encabezado %}Auditoría{% endblock %}
+{% block contenido %}
+<form method="get" class="filtros">
+  <label>Usuario
+    <select name="usuario">
+      <option value="">Todos</option>
+      {% for u in usuarios %}<option value="{{ u }}" {% if u == filtros.usuario %}selected{% endif %}>{{ u }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Acción
+    <select name="accion">
+      <option value="">Todas</option>
+      {% for valor, texto in acciones %}<option value="{{ valor }}" {% if valor == filtros.accion %}selected{% endif %}>{{ texto }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Desde <input type="date" name="desde" value="{{ filtros.desde }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ filtros.hasta }}"></label>
+  <div class="acciones">
+    <button type="submit" class="secondary">Filtrar</button>
+    <button type="submit" name="exportar" value="excel" class="outline">Exportar a Excel</button>
+    <a href="{% url 'auditoria:lista' %}" role="button" class="outline secondary">Limpiar</a>
+  </div>
+</form>
+{% for e in errores %}<div class="aviso ambar">{{ e }}</div>{% endfor %}
+
+<p class="ayuda">{{ pagina.paginator.count }} registro{{ pagina.paginator.count|pluralize }}. Estos registros no se pueden editar ni borrar.</p>
+<div class="tabla-ancha" data-tabla="auditoria">
+<table class="striped">
+  <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Descripción</th><th>Valor anterior</th><th>Valor nuevo</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for r in pagina %}
+    <tr>
+      <td>{{ r.fecha|date:"d/m/Y H:i:s" }}</td>
+      <td>{{ r.nombre_usuario|default:"—" }}</td>
+      <td>{{ r.get_accion_display }}</td>
+      <td class="texto-largo">{{ r.descripcion }}</td>
+      <td class="texto-largo">{% if r.valor_anterior %}{% for k, v in r.valor_anterior.items %}<small><strong>{{ k }}:</strong> {{ v }}</small><br>{% endfor %}{% endif %}</td>
+      <td class="texto-largo">{% if r.valor_nuevo %}{% for k, v in r.valor_nuevo.items %}<small><strong>{{ k }}:</strong> {{ v }}</small><br>{% endfor %}{% endif %}</td>
+      <td>{{ r.ip|default:"" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7">No hay registros con esos filtros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if pagina.has_other_pages %}
+<nav>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{{ consulta }}&pagina={{ pagina.previous_page_number }}">← Anterior</a></li>{% endif %}
+    <li>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</li>
+    {% if pagina.has_next %}<li><a href="?{{ consulta }}&pagina={{ pagina.next_page_number }}">Siguiente →</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

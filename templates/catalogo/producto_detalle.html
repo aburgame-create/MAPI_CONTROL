@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titulo %}{{ producto.codigo }}{% endblock %}
+{% block encabezado %}{{ producto.codigo }} · {{ producto.nombre }}{% endblock %}
+{% block contenido %}
+<div class="grid">
+  <section>
+    <h3>Datos de ICON</h3>
+    <p class="ayuda">Vienen de los Excel de ICON y no se editan aquí. Si algo está mal, se corrige en ICON.</p>
+    <table><tbody>
+      <tr><th>Código</th><td>{{ producto.codigo }}</td></tr>
+      <tr><th>Nombre</th><td>{{ producto.nombre }}</td></tr>
+      <tr><th>Marca de ICON</th><td>{{ producto.grupo_icon.nombre|default:"—" }}</td></tr>
+      <tr><th>División</th><td>{{ producto.division|default:"— (llega con las ventas)" }}</td></tr>
+      <tr><th>Familia</th><td>{{ producto.familia|default:"— (llega con las ventas)" }}</td></tr>
+      <tr><th>Creado</th><td>{{ producto.creado|date:"d/m/Y" }}{% if producto.creado_en_carga %} en la <a href="{% url 'cargas:detalle' producto.creado_en_carga.pk %}">carga {{ producto.creado_en_carga.pk }}</a>{% endif %}</td></tr>
+    </tbody></table>
+  </section>
+  <section>
+    <h3>Datos de Mapi</h3>
+    {% if form %}
+      <form method="post">
+        {% csrf_token %}
+        {% include "parciales/form.html" %}
+        <p class="ayuda">
+          Marca: {{ producto.get_marca_origen_display|default:"sin asignar" }} ·
+          Peso: {{ producto.get_peso_origen_display|default:"sin dato" }} ·
+          Factor: {{ producto.get_factor_origen_display|default:"sin dato" }}
+        </p>
+        <button type="submit">Guardar</button>
+      </form>
+    {% else %}
+      <table><tbody>
+        <tr><th>Marca</th><td>{{ producto.marca.nombre|default:"—" }}</td></tr>
+        <tr><th>Peso por unidad</th><td>{{ producto.peso_unitario_kg|floatformat:3|default:"—" }} kg</td></tr>
+        <tr><th>Factor</th><td>{{ producto.factor_caja|default:"—" }}{% if producto.factor_revisar %} <span class="estado ambar">revisar</span>{% endif %}</td></tr>
+        <tr><th>Inactivo en Mapi</th><td>{{ producto.inactivo_mapi|yesno:"Sí,No" }}</td></tr>
+        <tr><th>Notas</th><td>{{ producto.notas|linebreaksbr|default:"—" }}</td></tr>
+      </tbody></table>
+    {% endif %}
+  </section>
+</div>
+
+<h3>Stock de ICON</h3>
+<div class="tabla-ancha"><table class="striped">
+  <thead><tr><th>Fecha</th><th>Bodega</th><th class="num">{% abbr "CAJ" %}</th><th class="num">{% abbr "PIC" %}</th><th class="num">Total {% abbr "UN" %}</th><th class="num">Valor al costo (S/)</th><th class="num">Costo por UN (S/)</th><th>De la carga</th></tr></thead>
+  <tbody>
+  {% for fila in filas_stock %}{% with s=fila.f %}
+    <tr><td>{{ s.fecha|date:"d/m/Y" }}</td><td>{{ s.bodega.nombre_corto }}</td>
+      <td class="num">{% if fila.d %}{{ fila.d.0|floatformat:"0g" }}{% endif %}</td>
+      <td class="num">{% if fila.d %}{{ fila.d.1|floatformat:"0g" }}{% endif %}</td>
+      <td class="num">{{ s.unidades|floatformat:"0g" }}</td>
+      <td class="num">{{ s.valor|floatformat:"2g"|default:"—" }}</td>
+      <td class="num">{{ s.costo_unitario|floatformat:"2g"|default:"—" }}</td>
+      <td><a href="{% url 'cargas:detalle' s.carga_id %}">N.º {{ s.carga_id }}</a> (fila {{ s.fila_excel }})</td></tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="8">Sin stock cargado.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<h3>Historial de cambios en Mapi</h3>
+<table class="striped">
+  <thead><tr><th>Fecha</th><th>Usuario</th><th>Antes</th><th>Después</th></tr></thead>
+  <tbody>
+  {% for r in historial %}
+    <tr><td>{{ r.fecha|date:"d/m/Y H:i" }}</td><td>{{ r.nombre_usuario }}</td>
+      <td>{% for k, v in r.valor_anterior.items %}<small><strong>{{ k }}:</strong> {{ v|default_if_none:"—" }}</small><br>{% endfor %}</td>
+      <td>{% for k, v in r.valor_nuevo.items %}<small><strong>{{ k }}:</strong> {{ v|default_if_none:"—" }}</small><br>{% endfor %}</td></tr>
+  {% empty %}
+    <tr><td colspan="4">Sin cambios hechos en Mapi.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<a href="{% url 'productos:lista' %}">← Volver a productos</a>
+{% endblock %}

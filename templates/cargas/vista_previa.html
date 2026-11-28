@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titulo %}Vista previa{% endblock %}
+{% block encabezado %}Vista previa: {{ carga.nombre_tipo }}{% endblock %}
+{% block contenido %}
+<p><strong>Archivo:</strong> {{ carga.nombre_archivo }} · <small class="ayuda">Huella {{ carga.huella|slice:":12" }}…</small></p>
+
+{% if not form %}
+<p><strong>Periodo de los datos:</strong> {{ fecha|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} <small class="ayuda">({{ analisis.periodo_origen }})</small></p>
+{% else %}
+<form method="get" class="filtros">
+  {% for campo in form %}
+  <label>{{ campo.label }}
+    {{ campo }}
+    {% if forloop.first %}<small class="ayuda">{{ analisis.periodo_origen }}</small>{% endif %}
+    {% if campo.errors %}<ul class="errorlist">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </label>
+  {% endfor %}
+  <div class="acciones"><button type="submit" class="secondary">Actualizar vista previa</button></div>
+</form>
+{% endif %}
+
+{% if not fecha %}
+  <div class="aviso ambar"><strong>El archivo no trae la fecha.</strong> Elige {% if carga.definicion.periodo == "mes" %}el mes y el año{% else %}el día{% endif %} al que corresponden los datos y pulsa «Actualizar vista previa». No se puede guardar sin fecha.</div>
+{% else %}
+  {% for a in previa.avisos %}<div class="aviso ambar">{{ a }}</div>{% endfor %}
+  {% if previa.texto_reemplazo and previa.reemplazadas %}
+    <div class="aviso ambar">Esto <strong>reemplaza {{ previa.reemplazadas }} filas</strong> ya cargadas del {{ fecha|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }} en las bodegas {{ previa.bodegas|join:", " }}
+      ({% for a in previa.anteriores %}carga {{ a.pk }} subida el {{ a.confirmada|date:"d/m/Y" }} por {{ a.usuario.nombre_visible }}{% if not forloop.last %}; {% endif %}{% endfor %}). Así los traslapes no se repiten.</div>
+  {% elif not previa.texto_reemplazo %}
+  {% for anterior in previa.anteriores %}
+    <div class="aviso ambar">Esto <strong>reemplaza</strong> lo subido el {{ anterior.confirmada|date:"d/m/Y H:i" }} por {{ anterior.usuario.nombre_visible }} (carga {{ anterior.pk }}) para el {{ fecha|date:"d/m/Y" }}. Nunca se suman dos veces.</div>
+  {% endfor %}
+  {% endif %}
+
+  <div class="tarjetas">
+    <article><header>Filas leídas</header><h2>{{ previa.leidas }}</h2></article>
+    <article><header><span class="estado verde">Nuevas</span></header><h2>{{ previa.nuevas }}</h2></article>
+    <article><header><span class="estado ambar">Reemplazan datos</span></header><h2>{{ previa.reemplazadas }}</h2><small>{{ previa.cantidad_con_cambio }} con cantidad distinta</small></article>
+    <article><header><span class="estado rojo">Rechazadas</span></header><h2>{{ previa.cantidad_rechazadas }}</h2></article>
+    <article><header>Productos nuevos</header><h2>{{ previa.cantidad_productos_nuevos }}</h2></article>
+  </div>
+
+  {% if previa.rechazadas %}
+  <h3>Filas rechazadas (no se guardan)</h3>
+  <div class="tabla-ancha"><table class="striped">
+    <thead><tr><th>Fila del Excel</th><th>Motivo</th></tr></thead>
+    <tbody>{% for r in previa.rechazadas %}<tr><td>{{ r.fila }}</td><td class="texto-largo">{{ r.motivo }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  {% if previa.reemplazos_con_cambio %}
+  <h3>Cantidades que cambian respecto a la carga anterior</h3>
+  <div class="tabla-ancha"><table class="striped">
+    <thead><tr><th>Producto</th><th>{{ previa.etiqueta_bodega|default:"Bodega" }}</th><th class="num">Antes (UN)</th><th class="num">Ahora (UN)</th></tr></thead>
+    <tbody>{% for r in previa.reemplazos_con_cambio %}
+      <tr><td>{{ r.codigo }} - {{ r.nombre }}</td><td>{{ r.bodega }}</td><td class="num">{{ r.antes|floatformat:"0g" }}</td><td class="num">{{ r.despues|floatformat:"0g" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  {% if previa.productos_nuevos %}
+  <details>
+    <summary>Productos nuevos que se crearán ({{ previa.cantidad_productos_nuevos }})</summary>
+    <div class="tabla-ancha"><table class="striped">
+      <thead><tr><th>Código</th><th>Producto</th></tr></thead>
+      <tbody>{% for codigo, nombre in previa.productos_nuevos %}<tr><td>{{ codigo }}</td><td>{{ nombre }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </details>
+  {% endif %}
+
+  {% if previa.cambios_nombre %}
+  <details>
+    <summary>Productos que cambiaron de nombre en ICON ({{ previa.cambios_nombre|length }})</summary>
+    <table class="striped"><thead><tr><th>Código</th><th>Antes</th><th>Ahora</th></tr></thead>
+      <tbody>{% for c in previa.cambios_nombre %}<tr><td>{{ c.codigo }}</td><td>{{ c.antes }}</td><td>{{ c.despues }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+  {% endif %}
+
+  <form method="post" style="margin-top:1.5rem">
+    {% csrf_token %}
+    {% if carga.definicion.periodo == "mes" %}
+      <input type="hidden" name="mes" value="{{ fecha.month }}"><input type="hidden" name="anio" value="{{ fecha.year }}">
+    {% else %}
+      <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+    {% endif %}
+    <button type="submit" {% if not previa.validas %}disabled{% endif %}>Confirmar y guardar {{ previa.validas }} filas {% if carga.definicion.periodo == "mes" %}de {{ fecha|date:"F Y" }}{% elif hasta and hasta != fecha %}del {{ fecha|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% else %}del {{ fecha|date:"d/m/Y" }}{% endif %}</button>
+  </form>
+{% endif %}
+<form method="post" action="{% url 'cargas:descartar' carga.pk %}">
+  {% csrf_token %}
+  <button type="submit" class="secondary outline">Descartar (no guardar nada)</button>
+</form>
+{% endblock %}
