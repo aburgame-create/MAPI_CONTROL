@@ -18,9 +18,14 @@ def meses_con_ventas():
     return list(VentaFila.objects.vigentes().dates("mes", "month", order="DESC"))
 
 
-def peso_vendido(mes):
-    """Totales del mes por producto, división y vendedor, y lista de pendientes (sin peso)."""
+def peso_vendido(mes, filtro=None):
+    """Totales del mes por producto, división y vendedor, y lista de pendientes (sin peso).
+    `filtro`: búsqueda, división, familia y marca (apps.core.filtros)."""
+    from apps.core.filtros import activos, coincide
+
     filas = VentaFila.objects.vigentes().filter(mes=mes).select_related("producto")
+    if filtro and activos(filtro):
+        filas = [f for f in filas if coincide(f.producto, filtro)]
     por_producto = {}
     por_division = defaultdict(lambda: {"unidades": CERO, "importe": CERO, "kg": CERO})
     por_vendedor = defaultdict(lambda: {"unidades": CERO, "importe": CERO, "kg": CERO, "sin_peso": 0})

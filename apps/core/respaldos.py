@@ -188,4 +188,10 @@ def estado_respaldo():
     fallo = ultimo if ultimo is not None and not ultimo.correcto else None
     if fallo is not None and nivel == "verde":
         nivel = "ambar"
-    return {"nivel": nivel, "texto": texto, "ultimo_ok": ultimo_ok, "fallo": fallo}
+    # RNF-08: se prueba una restauración al mes.
+    ultima_prueba = (RegistroRespaldo.objects.filter(restauracion_probada_el__isnull=False)
+                     .order_by("-restauracion_probada_el").first())
+    prueba_pendiente = ultimo_ok is not None and (
+        ultima_prueba is None or ahora - ultima_prueba.restauracion_probada_el > timedelta(days=30))
+    return {"nivel": nivel, "texto": texto, "ultimo_ok": ultimo_ok, "fallo": fallo,
+            "ultima_prueba": ultima_prueba, "prueba_pendiente": prueba_pendiente}

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from apps.auditoria.models import Accion
 from apps.auditoria.servicios import registrar
 from apps.catalogo.models import OrigenDato, Producto
+from apps.core import filtros
 from apps.core.exportar import respuesta_excel
 from apps.cuentas.models import Rol
 from apps.cuentas.permisos import rol_requerido
@@ -31,7 +32,8 @@ def _mes(request, meses):
 def peso_vendido(request):
     meses = servicios.meses_con_ventas()
     mes = _mes(request, meses)
-    datos = servicios.peso_vendido(mes) if mes else None
+    fp = filtros.leer(request)
+    datos = servicios.peso_vendido(mes, fp) if mes else None
     if datos and request.GET.get("exportar") == "productos":
         return respuesta_excel(
             f"peso_vendido_{mes:%Y-%m}.xlsx", "Peso por producto",
@@ -39,7 +41,8 @@ def peso_vendido(request):
             ([d["p"].codigo, d["p"].nombre, d["division"], float(d["unidades"]),
               float(d["p"].peso_unitario_kg) if d["p"].peso_unitario_kg is not None else None,
               float(d["kg"]) if d["kg"] is not None else None, float(d["importe"])] for d in datos["productos"]))
-    return render(request, "ventas/peso_vendido.html", {"meses": meses, "mes": mes, "datos": datos})
+    return render(request, "ventas/peso_vendido.html", {"meses": meses, "mes": mes, "datos": datos, "fp": fp,
+                                                        "filtrado": filtros.activos(fp), **filtros.opciones()})
 
 
 @rol_requerido(*VEN_PESO)

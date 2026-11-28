@@ -14,11 +14,32 @@
   --mapi-menu-titulo: #9fbfac;
   --mapi-borde: #d9dee3;
   --mapi-fondo-tabla-fija: #ffffff;
+  --mapi-azul: #3b6ea8;
+  --mapi-azul-fondo: #eef4fb;
   --mapi-ancho-menu: 230px;
   --pico-font-size: 95%;
 }
 
+/* Modo oscuro: solo se cambian las variables (Pico ya trae su tema oscuro). */
+[data-theme="dark"] {
+  --mapi-verde: #81c784;
+  --mapi-verde-fondo: #1e3a24;
+  --mapi-ambar: #ffcc80;
+  --mapi-ambar-fondo: #3d2e12;
+  --mapi-rojo: #ef9a9a;
+  --mapi-rojo-fondo: #3e1c1c;
+  --mapi-menu-fondo: #13241b;
+  --mapi-menu-texto: #d5e6da;
+  --mapi-menu-activo: #2e6b3a;
+  --mapi-menu-titulo: #86a693;
+  --mapi-borde: #3a4048;
+  --mapi-fondo-tabla-fija: #181c25;
+  --mapi-azul: #90b4e0;
+  --mapi-azul-fondo: #1a2636;
+}
+
 body { margin: 0; }
+.boton-tema { width: 100%; margin: .5rem 0 0; padding: .3rem .5rem; font-size: .85rem; }
 .diseno { display: flex; min-height: 100vh; }
 
 /* Menú a la izquierda (RNF-17) */
@@ -58,7 +79,7 @@ body { margin: 0; }
 .aviso.verde, .aviso.success { background: var(--mapi-verde-fondo); border-color: var(--mapi-verde); }
 .aviso.ambar, .aviso.warning { background: var(--mapi-ambar-fondo); border-color: var(--mapi-ambar); }
 .aviso.rojo, .aviso.error { background: var(--mapi-rojo-fondo); border-color: var(--mapi-rojo); }
-.aviso.info { background: #eef4fb; border-color: #3b6ea8; }
+.aviso.info { background: var(--mapi-azul-fondo); border-color: var(--mapi-azul); }
 
 .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
 .tarjetas article { margin: 0; }

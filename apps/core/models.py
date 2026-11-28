@@ -110,6 +110,7 @@ class RegistroRespaldo(models.Model):
     mensaje = models.CharField(max_length=500, blank=True)
     manual = models.BooleanField(default=False)
     restauracion_probada = models.BooleanField(default=False)
+    restauracion_probada_el = models.DateTimeField("restauración probada el", null=True, blank=True)
 
     class Meta:
         ordering = ["-fecha"]

@@ -1,5 +1,20 @@
 // Mapi Control: comportamiento pequeño y común a todas las pantallas.
 (function () {
+  // Modo claro u oscuro (RNF-21)
+  function claveTema() { return "mapi:tema:" + (document.body.dataset.usuario || ""); }
+  function textoTema() {
+    var b = document.querySelector("[data-cambiar-tema]");
+    if (b) { b.textContent = document.documentElement.getAttribute("data-theme") === "dark" ? "Modo claro" : "Modo oscuro"; }
+  }
+  document.addEventListener("DOMContentLoaded", textoTema);
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-cambiar-tema]")) { return; }
+    var nuevo = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", nuevo);
+    try { localStorage.setItem(claveTema(), nuevo); } catch (err) {}
+    textoTema();
+  });
+
   // Botón de menú en pantallas angostas
   document.addEventListener("click", function (e) {
     var boton = e.target.closest("[data-abrir-menu]");

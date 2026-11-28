@@ -189,6 +189,18 @@ class PantallasCargaTests(BaseCarga):
         r = self.client.get(reverse("cargas:descargar", args=[carga.pk]))
         self.assertEqual(r.status_code, 200)
 
+    def test_historial_busca_y_pagina(self):
+        carga = self.subir()
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("cargas:historial") + "?q=consolidado")
+        self.assertContains(r, carga.nombre_archivo)
+        r = self.client.get(reverse("cargas:historial") + "?q=no-existe")
+        self.assertNotContains(r, carga.nombre_archivo)
+        r = self.client.get(reverse("cargas:historial") + f"?q={carga.pk}")
+        self.assertContains(r, carga.nombre_archivo)
+        r = self.client.get(reverse("cargas:historial") + "?q=consolidado&pagina=99")
+        self.assertEqual(r.status_code, 200)
+
     def test_permisos(self):
         consulta = Usuario.objects.create_user("c", password="Clave.Segura.2026", rol=Rol.CONSULTA)
         self.client.force_login(consulta)

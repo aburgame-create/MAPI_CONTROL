@@ -4,6 +4,7 @@
 {% block acciones %}<a href="{% url 'cargas:subir' %}" role="button">Subir archivo</a>{% endblock %}
 {% block contenido %}
 <form method="get" class="filtros">
+  <label>Buscar <input type="search" name="q" value="{{ buscar }}" placeholder="Archivo, usuario o número de carga"></label>
   <label>Tipo
     <select name="tipo"><option value="">Todos</option>
       {% for t in tipos %}<option value="{{ t.clave }}" {% if t.clave == filtro_tipo %}selected{% endif %}>{{ t.nombre }}</option>{% endfor %}
@@ -39,4 +40,13 @@
   </tbody>
 </table>
 </div>
+{% if pagina.has_other_pages %}
+<nav>
+  <ul>
+    {% if pagina.has_previous %}<li><a href="?{{ consulta }}&pagina={{ pagina.previous_page_number }}">← Anterior</a></li>{% endif %}
+    <li>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</li>
+    {% if pagina.has_next %}<li><a href="?{{ consulta }}&pagina={{ pagina.next_page_number }}">Siguiente →</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
 {% endblock %}

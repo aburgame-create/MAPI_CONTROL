@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError
@@ -104,6 +105,12 @@ def descartar(request, pk):
     return redirect("cargas:subir")
 
 
+def _sin_pagina(request):
+    consulta = request.GET.copy()
+    consulta.pop("pagina", None)
+    return consulta.urlencode()
+
+
 @rol_requerido(*SUBEN)
 def historial(request):
     cargas = Carga.objects.exclude(estado=EstadoCarga.BORRADOR).select_related("usuario", "anulada_por")
@@ -112,10 +119,15 @@ def historial(request):
         cargas = cargas.filter(tipo=tipo)
     if estado in EstadoCarga.values:
         cargas = cargas.filter(estado=estado)
+    buscar = request.GET.get("q", "").strip()
+    if buscar:
+        cargas = cargas.filter(Q(nombre_archivo__icontains=buscar) | Q(usuario__username__icontains=buscar)
+                               | Q(pk=int(buscar) if buscar.isdigit() else 0))
     pagina = Paginator(cargas, 50).get_page(request.GET.get("pagina"))
     return render(request, "cargas/historial.html", {
         "pagina": pagina, "tipos": TIPOS.values(), "estados": EstadoCarga.choices[1:],
-        "filtro_tipo": tipo, "filtro_estado": estado,
+        "filtro_tipo": tipo, "filtro_estado": estado, "buscar": buscar,
+        "consulta": _sin_pagina(request),
     })
 
 

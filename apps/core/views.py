@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.auditoria.models import Accion
@@ -90,7 +91,7 @@ def probar_respaldo(request, pk):
         return redirect("core:respaldos")
     ok, mensaje = respaldos.probar_restauracion(registro.archivo)
     if ok:
-        RegistroRespaldo.objects.filter(pk=pk).update(restauracion_probada=True)
+        RegistroRespaldo.objects.filter(pk=pk).update(restauracion_probada=True, restauracion_probada_el=timezone.now())
         messages.success(request, mensaje)
     else:
         messages.error(request, mensaje)

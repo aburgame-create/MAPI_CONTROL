@@ -9,6 +9,7 @@
 <form method="get" class="filtros">
   <label>Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
   <label>Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <label>Buscar <input type="search" name="q" value="{{ buscar }}" placeholder="DTS, código o producto"></label>
   <label>Mostrar <select name="estado"><option value="">Todas</option>
     {% for clave, texto, cuantos, color in tarjetas %}<option value="{{ clave }}" {% if filtro == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}</select></label>
   <label><input type="checkbox" name="todas" value="1" {% if todas %}checked{% endif %}> Incluir las que no son para Lima</label>

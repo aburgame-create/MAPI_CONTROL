@@ -107,6 +107,10 @@ Reglas importantes:
 - **Glosario** (menú Ayuda): qué significa cada abreviatura (CAJ, PIC, DP, IGV…). Al pasar el mouse sobre una
   abreviatura subrayada también se ve su significado.
 
+En **Peso vendido**, **Verificar precios** y **Precios** también se filtra por división, familia, marca o una
+búsqueda. En **Bonificaciones** y en el **Historial de cargas** hay un buscador (DTS, código, nombre de archivo o
+usuario); el historial se muestra de 50 en 50.
+
 Todas las tablas tienen **Exportar a Excel** con lo que se ve filtrado, y el botón **Columnas** para ocultar las que
 no uses (se recuerda en tu PC).
 
@@ -142,10 +146,32 @@ un producto está «por revisar», solo se muestra el total en unidades.
 - Para restaurar uno, sigue la sección «Restaurar un respaldo» del README. Antes, detén el servidor:
   `desinstalar_servicio.bat` (como administrador) y después vuelve a ejecutar `instalar_servicio.bat`.
 
+Una vez al mes conviene **probar un respaldo** (botón «Probar» junto a un respaldo, en Administración → Respaldos). Si pasan 30 días sin
+probar, el Inicio lo recuerda al administrador.
+
+### Practicar sin tocar los datos reales
+
+Para capacitar o probar, se puede usar una base aparte con datos inventados:
+
+```
+set MAPI_DATOS=C:\MapiControl\demo
+python manage.py migrate
+python manage.py datos_demo
+python manage.py runserver
+```
+
+Entra con el usuario `demo` y la contraseña `Demo.Mapi.2026`. El comando solo funciona en una base vacía, así que no
+puede mezclarse con la base real.
+
 ### Dónde están los datos
 
 Todo vive en `C:\MapiControl\datos`, fuera de la carpeta del código: la base de datos (`db.sqlite3`), los respaldos, los
 Excel originales de cada carga y el registro del servidor (`servidor.log`). Se puede cambiar con `MAPI_DATOS` en `.env`.
+
+### Modo oscuro
+
+Cada usuario puede cambiar entre modo claro y oscuro con el botón que está junto a su nombre, abajo del menú. Se
+recuerda en esa PC.
 
 ### Configuración
 

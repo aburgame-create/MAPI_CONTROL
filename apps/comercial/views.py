@@ -3,6 +3,7 @@ from datetime import date
 from django.shortcuts import get_object_or_404, render
 
 from apps.catalogo.models import Producto
+from apps.core import filtros
 from apps.core.exportar import respuesta_excel
 from apps.core.texto import sin_tildes
 from apps.cuentas.models import Rol
@@ -41,6 +42,11 @@ def precios(request):
         filas = [f for f in filas if b in sin_tildes(f"{f['p'].codigo} {f['p'].descripcion}")]
     if categoria:
         filas = [f for f in filas if f["p"].categoria == categoria]
+    fp = filtros.leer(request)
+    fp["q"] = ""  # la búsqueda de esta pantalla también mira la descripción de la lista (arriba)
+    if filtros.activos(fp):
+        filas = [f for f in filas if filtros.coincide(f["producto"], fp)]
+    fp["q"] = buscar
     if solo == "cambio":
         filas = [f for f in filas if f["variacion"]]
     elif solo == "revisar":
@@ -59,7 +65,7 @@ def precios(request):
     resumen = servicios.resumen_variacion(vigencia) if vigencia else None
     return render(request, "comercial/precios.html", {
         "vigencias": vigencias, "vigencia": vigencia, "filas": filas, "categorias": categorias,
-        "buscar": buscar, "categoria": categoria, "solo": solo, "resumen": resumen,
+        "buscar": buscar, "categoria": categoria, "solo": solo, "resumen": resumen, "fp": fp, **filtros.opciones(),
     })
 
 
@@ -75,6 +81,9 @@ def verificacion(request):
     datos = servicios.verificar_ventas(mes) if mes else None
     estado = request.GET.get("estado", "problemas")
     filas = datos["filas"] if datos else []
+    fp = filtros.leer(request)
+    if filtros.activos(fp):
+        filas = [f for f in filas if filtros.coincide(f["producto"], fp)]
     if estado == "problemas":
         filas = [f for f in filas if f["estado"] != servicios.Estado.OK]
     elif estado:
@@ -95,7 +104,7 @@ def verificacion(request):
         detalle = {"producto": producto, "filas": servicios.detalle_vendedores(mes, producto)}
     return render(request, "comercial/verificacion.html", {
         "meses": meses, "mes": mes, "datos": datos, "filas": filas, "estado": estado,
-        "estados": servicios.Estado.TEXTOS, "detalle": detalle,
+        "estados": servicios.Estado.TEXTOS, "detalle": detalle, "fp": fp, **filtros.opciones(),
         "tarjetas": [(k, t, (datos or {}).get("conteo", {}).get(k, 0), servicios.Estado.COLOR[k])
                      for k, t in servicios.Estado.TEXTOS.items()],
     })
@@ -128,6 +137,14 @@ def bonificaciones(request):
     filas = [f for f in mecanicas["filas"] if f["aplica"]] if request.GET.get("todas") != "1" else mecanicas["filas"]
     if filtro:
         filas = [f for f in filas if f["estado"] == filtro]
+    buscar = request.GET.get("q", "").strip()
+    if buscar:
+        b = sin_tildes(buscar)
+        filas = [f for f in filas if b in sin_tildes(
+            f"{f['m'].codigo} {f['m'].descripcion_compra} {f['m'].descripcion_regalo} "
+            f"{' '.join(f['m'].codigos_compra + f['m'].codigos_regalo)}")]
+        bodega["filas"] = [f for f in bodega["filas"]
+                           if b in sin_tildes(f"{f['producto'].codigo} {f['producto'].nombre}")]
     exportar = request.GET.get("exportar")
     if exportar == "mecanicas":
         return respuesta_excel(
@@ -146,7 +163,7 @@ def bonificaciones(request):
              for f in bodega["filas"]))
     return render(request, "comercial/bonificaciones.html", {
         "desde": desde, "hasta": hasta, "mecanicas": mecanicas, "filas": filas, "bodega": bodega,
-        "filtro": filtro, "todas": request.GET.get("todas") == "1",
+        "filtro": filtro, "todas": request.GET.get("todas") == "1", "buscar": buscar,
         "tarjetas": [(k, t, mecanicas["conteo"].get(k, 0), bon.Estado.COLOR[k]) for k, t in bon.Estado.TEXTOS.items()],
     })
 

@@ -6,6 +6,13 @@
   <title>{% block titulo %}Mapi Control{% endblock %} · Mapi Control</title>
   <link rel="stylesheet" href="{% static 'vendor/pico.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/mapi.css' %}">
+  <script>
+    // Modo claro u oscuro (RNF-21), recordado por usuario en este navegador. Va aquí para que no parpadee.
+    try {
+      var t = localStorage.getItem("mapi:tema:{{ user.username|escapejs }}");
+      if (t === "dark" || t === "light") { document.documentElement.setAttribute("data-theme", t); }
+    } catch (e) {}
+  </script>
 </head>
 <body data-usuario="{{ user.username }}">
 <div class="diseno">
@@ -29,6 +36,7 @@
     <div class="usuario">
       <strong>{{ user.nombre_visible }}</strong><br>
       <small>{{ user.get_rol_display }}</small>
+      <button type="button" class="secondary outline boton-tema" data-cambiar-tema>Modo oscuro</button>
       <form method="post" action="{% url 'cuentas:logout' %}">
         {% csrf_token %}
         <button type="submit" class="secondary outline">Cerrar sesión</button>

@@ -1,4 +1,5 @@
 import os
+import io
 import tempfile
 from datetime import timedelta
 from decimal import Decimal
@@ -194,3 +195,62 @@ class ServidorOficinaTests(TestCase):
         from django.core.management import get_commands
 
         self.assertIn("servir", get_commands())
+
+
+class PruebaRestauracionTests(TestCase):
+    """RNF-08: el inicio avisa cuando pasó un mes sin probar una restauración."""
+
+    def test_sin_respaldos_no_pide_prueba(self):
+        self.assertFalse(respaldos.estado_respaldo()["prueba_pendiente"])
+
+    def test_pide_prueba_si_nunca_se_probo_o_hace_mas_de_30_dias(self):
+        r = RegistroRespaldo.objects.create(correcto=True, archivo="x.sqlite3")
+        self.assertTrue(respaldos.estado_respaldo()["prueba_pendiente"])
+        r.restauracion_probada_el = timezone.now() - timedelta(days=31)
+        r.save()
+        self.assertTrue(respaldos.estado_respaldo()["prueba_pendiente"])
+        r.restauracion_probada_el = timezone.now() - timedelta(days=3)
+        r.save()
+        estado = respaldos.estado_respaldo()
+        self.assertFalse(estado["prueba_pendiente"])
+        self.assertEqual(estado["ultima_prueba"], r)
+
+
+class FiltrosProductoTests(TestCase):
+    def setUp(self):
+        from apps.catalogo.models import Producto
+
+        self.p = Producto.objects.create(codigo="900101", nombre="GALLETA PRUEBA 12X6X40GR",
+                                         division="ALIMENTOS", familia="GALLETAS DEMO")
+
+    def test_coincide(self):
+        from . import filtros
+
+        self.assertTrue(filtros.coincide(self.p, {}))
+        self.assertTrue(filtros.coincide(self.p, {"q": "galleta 40gr"}))
+        self.assertTrue(filtros.coincide(self.p, {"q": "900101"}))
+        self.assertFalse(filtros.coincide(self.p, {"q": "fideo"}))
+        self.assertTrue(filtros.coincide(self.p, {"division": "ALIMENTOS", "familia": "GALLETAS DEMO"}))
+        self.assertFalse(filtros.coincide(self.p, {"familia": "PASTAS DEMO"}))
+        # Un código que no está en ICON solo pasa si no se filtra por división, familia o marca
+        self.assertTrue(filtros.coincide(None, {"q": "x"}))
+        self.assertFalse(filtros.coincide(None, {"division": "ALIMENTOS"}))
+
+
+class DatosDemoTests(TestCase):
+    def test_llena_una_base_vacia_y_las_pantallas_abren(self):
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        call_command("datos_demo", stdout=io.StringIO())
+        demo = Usuario.objects.get(username="demo")
+        self.client.force_login(demo)
+        for nombre in ("core:inicio", "tablero:indicadores", "cargas:historial", "inventario:kardex",
+                       "inventario:resumen", "ventas:peso", "comercial:precios", "comercial:verificacion",
+                       "comercial:bonificaciones", "comercial:malla", "catalogo:glosario", "auditoria:lista",
+                       "core:respaldos", "core:configuracion", "cuentas:usuarios", "cargas:subir",
+                       "cargas:diccionario", "productos:lista", "productos:marcas"):
+            r = self.client.get(reverse(nombre))
+            self.assertEqual(r.status_code, 200, nombre)
+        with self.assertRaises(CommandError):        # no se mezcla con datos que ya existen
+            call_command("datos_demo", stdout=io.StringIO())

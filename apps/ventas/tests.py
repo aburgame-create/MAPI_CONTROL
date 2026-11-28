@@ -194,3 +194,20 @@ class PesoEnGramosTests(BaseVentas):
         contenido, _, _ = servicios.excel_para_ana(date(2026, 1, 1))
         hoja = load_workbook(io.BytesIO(contenido)).active
         self.assertAlmostEqual(hoja.cell(row=4, column=11).value, 9600.0)   # 240 × 40 g
+
+
+class PesoFiltradoTests(BaseVentas):
+    def test_filtro_por_familia_y_busqueda(self):
+        self.subir()
+        datos = servicios.peso_vendido(date(2026, 1, 1), {"familia": "PASTAS DEMO"})
+        self.assertEqual(datos["total"]["kg"], Decimal("25.000"))
+        datos = servicios.peso_vendido(date(2026, 1, 1), {"q": "galleta"})
+        self.assertEqual(datos["total"]["kg"], Decimal("14.400"))
+        self.assertEqual(datos["pendientes"], [])
+
+    def test_pantalla_filtrada_avisa(self):
+        self.subir()
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("ventas:peso") + "?mes=2026-01&familia=PASTAS+DEMO")
+        self.assertContains(r, "Totales filtrados")
+        self.assertNotContains(r, "900103")

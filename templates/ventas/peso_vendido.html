@@ -3,7 +3,7 @@
 {% block encabezado %}Peso vendido{% if mes %} · {{ mes|date:"F Y"|capfirst }}{% endif %}{% endblock %}
 {% block acciones %}{% if datos %}
   <a href="{% url 'ventas:excel_ana' %}?mes={{ mes|date:'Y-n' }}" role="button">Descargar Excel con PESO</a>
-  <a href="?mes={{ mes|date:'Y-n' }}&exportar=productos" role="button" class="outline">Exportar por producto</a>
+  <a href="?{{ request.GET.urlencode }}{% if not request.GET.mes %}&mes={{ mes|date:'Y-n' }}{% endif %}&exportar=productos" role="button" class="outline">Exportar por producto</a>
 {% endif %}{% endblock %}
 {% block contenido %}
 {% if not meses %}
@@ -11,9 +11,11 @@
 {% else %}
 <form method="get" class="filtros">
   <label>Mes <select name="mes">{% for m in meses %}<option value="{{ m|date:'Y-n' }}" {% if m == mes %}selected{% endif %}>{{ m|date:"F Y"|capfirst }}</option>{% endfor %}</select></label>
+  {% include "parciales/filtros_producto.html" %}
   <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
 </form>
 
+{% if filtrado %}<div class="aviso ambar">Totales filtrados. El Excel para Ana siempre trae el mes completo.</div>{% endif %}
 {% with t=datos.total %}
 <div class="tarjetas">
   <article><header>Peso vendido</header><h2>{{ t.kg|floatformat:"3g" }} {% abbr "KG" %}</h2></article>

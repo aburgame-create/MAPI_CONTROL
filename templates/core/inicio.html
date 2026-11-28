@@ -11,6 +11,7 @@
   {% if r.ultimo_ok %} Último correcto: {{ r.ultimo_ok.fecha|date:"d/m/Y H:i" }}.{% endif %}
   {% if r.fallo %}<br>El último intento falló el {{ r.fallo.fecha|date:"d/m/Y H:i" }}: {{ r.fallo.mensaje }}{% endif %}
   {% if user.es_admin %} <a href="{% url 'core:respaldos' %}">Ver respaldos</a>{% endif %}
+  {% if user.es_admin and r.prueba_pendiente %}<br><strong>Toca probar un respaldo:</strong> {% if r.ultima_prueba %}la última prueba de restauración fue el {{ r.ultima_prueba.restauracion_probada_el|date:"d/m/Y" }}{% else %}todavía no se probó restaurar ningún respaldo{% endif %}. En Respaldos, pulsa «Probar» en el más reciente (no cambia nada).{% endif %}
 </div>
 {% endwith %}
 

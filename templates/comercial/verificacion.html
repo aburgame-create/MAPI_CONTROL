@@ -13,6 +13,7 @@
     <option value="" {% if not estado %}selected{% endif %}>Todos</option>
     {% for clave, texto in estados.items %}<option value="{{ clave }}" {% if estado == clave %}selected{% endif %}>{{ texto }}</option>{% endfor %}
   </select></label>
+  {% include "parciales/filtros_producto.html" %}
   <div class="acciones"><button type="submit" class="secondary">Ver</button></div>
 </form>
 

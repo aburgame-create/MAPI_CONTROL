@@ -5,7 +5,7 @@
 {% block contenido %}
 <form method="get" class="filtros">
   {% if producto %}<input type="hidden" name="producto" value="{{ producto.pk }}">{% endif %}
-  <label>Producto <input type="search" name="q" value="{{ q|default:producto.codigo|default:'' }}" placeholder="Código o nombre"></label>
+  <label>Producto <input type="search" name="q" value="{% if q %}{{ q }}{% elif producto %}{{ producto.codigo }}{% endif %}" placeholder="Código o nombre"></label>
   <label>Bodega <select name="bodega">{% for b in bodegas %}<option value="{{ b.codigo }}" {% if b == bodega %}selected{% endif %}>{{ b.codigo }} {{ b.nombre_corto }}</option>{% endfor %}</select></label>
   <label>Desde <input type="date" name="desde" value="{{ desde }}"></label>
   <label>Hasta <input type="date" name="hasta" value="{{ hasta }}"></label>

@@ -196,6 +196,15 @@ Consultas → Bonificaciones.
 Prueba sugerida en tu PC: clic derecho en `instalar_servicio.bat` → Ejecutar como administrador; luego abre
 `http://localhost:8000` y, desde otra PC o celular en la misma red, la dirección que muestra.
 
+## Mejoras después de la entrega 8
+
+- **Filtros** por división, familia, marca y búsqueda en Peso vendido, Verificar precios y Precios; buscador en
+  Bonificaciones y en el Historial de cargas (con páginas de 50).
+- **Modo oscuro** por usuario (botón junto al nombre, abajo del menú).
+- **Aviso mensual** en el Inicio para probar la restauración de un respaldo.
+- **Datos de demostración** para capacitar: `python manage.py datos_demo` en una base vacía (ver el manual, sección 7).
+- Corregido: el Kardex sin producto elegido daba error.
+
 ## Restaurar un respaldo
 
 1. Cierra la ventana de `iniciar.bat` (el sistema debe estar detenido).

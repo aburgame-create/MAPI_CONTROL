@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from apps.core.models import RegistroRespaldo
 from apps.core.respaldos import listar_archivos, probar_restauracion
@@ -21,5 +22,5 @@ class Command(BaseCommand):
         ok, mensaje = probar_restauracion(Path(archivo))
         if not ok:
             raise CommandError(mensaje)
-        RegistroRespaldo.objects.filter(archivo=str(archivo)).update(restauracion_probada=True)
+        RegistroRespaldo.objects.filter(archivo=str(archivo)).update(restauracion_probada=True, restauracion_probada_el=timezone.now())
         self.stdout.write(self.style.SUCCESS(f"{archivo}\n{mensaje}"))
